@@ -8,9 +8,11 @@
 </style></head><body><div id="game"></div>
 <div id="hud"><div class="brand">X<span>G</span>AME</div><div id="money">KONTOSTAND<div class="cash">$ 2.450</div></div><div id="mission"><b>VICE COAST · FREIE FAHRT</b><br><strong>Ein neuer Tag in der Stadt</strong><br>Erkunde Strand, Ocean Drive und Downtown.</div><div id="help">WASD bewegen · SHIFT sprinten · SPACE springen · E Auto · V Kamera · Maus umsehen</div><div id="map"><canvas id="mini" width="200" height="200"></canvas></div><div id="toast"></div></div>
 <button id="cam">KAMERA: THIRD PERSON</button><div id="stick"><div id="nub"></div></div><div id="buttons"><button id="run">SPRINT</button><button id="jump">JUMP</button><button id="enter">AUTO</button><button id="view">CAM</button></div>
-<div id="start"><div class="panel"><h1>X<span>G</span>AME</h1><p>VICE COAST — eine sonnige Küstenstadt mit Strandpromenade, Palmen, Hochhäusern, Verkehr und Neon-Nachtleben.</p><p>Desktop: WASD, Maus, Shift, Leertaste, E und V.<br>Mobil: Joystick und Aktionsknöpfe.</p><button id="play">SPIEL STARTEN</button></div></div>
+<div id="start"><div class="panel"><h1>X<span>G</span>AME</h1><p>VICE COAST — eine sonnige Küstenstadt mit Strandpromenade, Palmen, Hochhäusern, Verkehr und Neon-Nachtleben.</p><p style="font-size:10px;color:#8da7b7">NPC-Modelle: vinish.dev · CC BY 4.0</p><p>Desktop: WASD, Maus, Shift, Leertaste, E und V.<br>Mobil: Joystick und Aktionsknöpfe.</p><button id="play">SPIEL STARTEN</button></div></div>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.161.0/build/three.module.js';
+import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.161.0/examples/jsm/loaders/GLTFLoader.js';
+import { clone as cloneSkeleton } from 'https://cdn.jsdelivr.net/npm/three@0.161.0/examples/jsm/utils/SkeletonUtils.js';
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x9bcfe8);scene.fog=new THREE.FogExp2(0x9bcfe8,.0016);
 const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,1200),renderer=new THREE.WebGLRenderer({antialias:true});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.18;document.querySelector('#game').appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xd8efff,0x665344,2.25));const fillLight=new THREE.DirectionalLight(0x9bcfff,.75);fillLight.position.set(80,45,-100);scene.add(fillLight);const sun=new THREE.DirectionalLight(0xffe0b0,3);sun.position.set(-100,150,80);sun.castShadow=true;sun.shadow.mapSize.set(3072,3072);sun.shadow.bias=-0.00015;sun.shadow.normalBias=.025;sun.shadow.camera.left=-150;sun.shadow.camera.right=150;sun.shadow.camera.top=150;sun.shadow.camera.bottom=-150;scene.add(sun);
@@ -173,6 +175,29 @@ function makeNPC(i){
  return {p,arms,legs,a:Math.random()*6,phase:Math.random()*6,pace:.78+Math.random()*.55,targetX:p.position.x+(Math.random()-.5)*24,targetZ:p.position.z+(Math.random()-.5)*24,pause:Math.random()*2,walk:0,turn:0,head:p.children[3]};
 }
 for(let i=0;i<24;i++)crowd.push(makeNPC(i));
+// Rigged, textured pedestrian models from vinish.dev (CC BY 4.0).
+const npcModelUrls=['https://models.vinish.dev/people/casual-man.glb','https://models.vinish.dev/people/casual-woman.glb','https://models.vinish.dev/people/business-man.glb','https://models.vinish.dev/people/business-woman.glb','https://models.vinish.dev/people/construction-worker.glb','https://models.vinish.dev/people/soldier.glb','https://models.vinish.dev/people/doctor.glb','https://models.vinish.dev/people/runner-woman.glb'];
+async function loadDetailedCrowd(){
+ const loader=new GLTFLoader(),models=[];
+ for(const url of npcModelUrls){try{models.push(await loader.loadAsync(url))}catch(err){console.warn('NPC model failed:',url,err)}}
+ if(!models.length)return;
+ crowd.forEach((o,i)=>{
+  const gltf=models[i%models.length],model=cloneSkeleton(gltf.scene);
+  model.traverse(n=>{if(n.isMesh){n.castShadow=true;n.receiveShadow=true}});
+  const bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new THREE.Vector3()),scale=2.78/Math.max(size.y,.01);
+  model.scale.setScalar(scale);model.position.y=-bounds.min.y*scale;
+  const root=new THREE.Group();root.add(model);root.position.copy(o.p.position);root.rotation.copy(o.p.rotation);
+  scene.remove(o.p);scene.add(root);o.p=root;o.mixer=new THREE.AnimationMixer(model);
+  const clips=gltf.animations||[],findClip=names=>clips.find(c=>names.includes(c.name.toLowerCase()))||null;
+  const walk=findClip(['walk','walking','walkcycle'])||clips.find(c=>/walk/i.test(c.name))||clips[0];
+  const idle=findClip(['idle','standing','stand'])||clips.find(c=>/idle|stand/i.test(c.name));
+  if(walk){o.walkAction=o.mixer.clipAction(walk);o.walkAction.play()}
+  if(idle){o.idleAction=o.mixer.clipAction(idle);o.idleAction.play();if(o.walkAction)o.walkAction.setEffectiveWeight(0)}
+  o.currentAction=o.idleAction||o.walkAction||null;o.walk=0;
+ });
+ console.info('Detailed NPC models loaded:',models.length);
+}
+loadDetailedCrowd();
 const keys={};let yaw=0,pitch=.15,vy=0,grounded=true,inCar=false,third=true,joy={x:0,y:0},sprinting=false,gaitBlend=0;addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyE')toggleCar();if(e.code==='KeyV')toggleView()});addEventListener('keyup',e=>keys[e.code]=false);function say(s){const t=document.querySelector('#toast');t.textContent=s;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),1700)}function toggleCar(){inCar=!inCar;if(inCar){player.visible=false;car.position.set(player.position.x,0,player.position.z);say('Eingestiegen · WASD zum Fahren')}else{player.visible=true;player.position.set(car.position.x+2.3,0,car.position.z);say('Ausgestiegen')}}function toggleView(){third=!third;document.querySelector('#cam').textContent='KAMERA: '+(third?'THIRD PERSON':'FIRST PERSON')}document.querySelector('#cam').onclick=toggleView;document.querySelector('#view').onclick=toggleView;document.querySelector('#enter').onclick=toggleCar;
 let locked=false;renderer.domElement.addEventListener('click',()=>{if(!matchMedia('(pointer:coarse)').matches)renderer.domElement.requestPointerLock?.()});document.addEventListener('pointerlockchange',()=>locked=document.pointerLockElement===renderer.domElement);document.addEventListener('mousemove',e=>{if(locked){yaw-=e.movementX*.0022;pitch=Math.max(-.2,Math.min(.8,pitch+e.movementY*.0018))}});let drag=false,lx=0,ly=0;renderer.domElement.addEventListener('touchstart',e=>{if(e.touches.length){lx=e.touches[0].clientX;ly=e.touches[0].clientY;drag=true}},{passive:true});renderer.domElement.addEventListener('touchmove',e=>{if(drag&&e.touches.length){let t=e.touches[0];yaw-=(t.clientX-lx)*.006;pitch=Math.max(-.2,Math.min(.8,pitch+(t.clientY-ly)*.003));lx=t.clientX;ly=t.clientY}},{passive:true});renderer.domElement.addEventListener('touchend',()=>drag=false);
 const stick=document.querySelector('#stick'),nub=document.querySelector('#nub');let sid=null;stick.addEventListener('pointerdown',e=>{sid=e.pointerId;stick.setPointerCapture(sid);stickMove(e)});stick.addEventListener('pointermove',e=>{if(e.pointerId===sid)stickMove(e)});function stickMove(e){let r=stick.getBoundingClientRect(),dx=e.clientX-r.left-r.width/2,dy=e.clientY-r.top-r.height/2,l=Math.min(43,Math.hypot(dx,dy)),a=Math.atan2(dy,dx);joy={x:Math.cos(a)*l/43,y:Math.sin(a)*l/43};nub.style.transform='translate('+joy.x*38+'px,'+joy.y*38+'px)'}function reset(){sid=null;joy={x:0,y:0};nub.style.transform=''}stick.addEventListener('pointerup',reset);stick.addEventListener('pointercancel',reset);document.querySelector('#run').onpointerdown=()=>sprinting=true;document.querySelector('#run').onpointerup=()=>sprinting=false;document.querySelector('#jump').onclick=()=>{if(grounded){vy=7;grounded=false}};document.querySelector('#play').onclick=()=>{document.querySelector('#start').style.display='none';say('Willkommen in Vice Coast!')};
@@ -215,8 +240,13 @@ traffic.forEach((v,i)=>{v.g.position.x+=Math.sin(t*.2+i)*v.v;v.g.position.z+=Mat
   o.p.position.z+=Math.cos(o.p.rotation.y)*speed*dt;
   moving=true;
  }
- const blend=THREE.MathUtils.damp(o.walk,moving?1:0, moving?7:10,dt);
+ const blend=THREE.MathUtils.damp(o.walk,moving?1:0,moving?7:10,dt);
  o.walk=blend;
+ if(o.mixer){
+  const next=moving?(o.walkAction||o.idleAction):(o.idleAction||o.walkAction);
+  if(next&&next!==o.currentAction){next.reset().fadeIn(.22);if(o.currentAction)o.currentAction.fadeOut(.22);o.currentAction=next}
+  o.mixer.update(dt);return;
+ }
  const phase=t*(5.8+o.pace*1.5)+o.phase,step=Math.sin(phase)*.48*blend;
  // Alternating legs and counter-swinging arms, with a soft footfall bounce.
  o.legs[0].rotation.x=step;o.legs[1].rotation.x=-step;
