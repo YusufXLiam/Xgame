@@ -24,37 +24,90 @@ const greens=[M(0x176c49),M(0x258653),M(0x3c9b5b)],trunk=M(0x8b6040);function pa
 const white=M(0xf4ead8);for(let z=-190;z<190;z+=13){cyl(scene,34,.55,z,.07,.07,1.1,white);box(scene,34.4,1.05,z,.9,.08,.08,white)}const umb=[0xf05a76,0x1d8cc2,0xf3d35c,0x48a978];for(let i=0;i<45;i++){let x=40+Math.random()*35,z=-210+Math.random()*420;cyl(scene,x,1.6,z,.06,.06,1.2,white);const u=new THREE.Mesh(new THREE.ConeGeometry(1.4,.55,12),M(umb[i%4]));u.position.set(x,2.25,z);scene.add(u);box(scene,x+1,.25,z,.9,.18,2,M(0xf4e4c4))}
 const lamp=M(0x303b43,.4,.7),glow=new THREE.MeshStandardMaterial({color:0xffe5a0,emissive:0xffb94d,emissiveIntensity:2});for(let x=-100;x<=100;x+=40)for(let z=-100;z<=100;z+=40){cyl(scene,x+9,3,z+9,.12,.16,6,lamp);const b=new THREE.Mesh(new THREE.SphereGeometry(.2,8,8),glow);b.position.set(x+9,5.6,z+8);scene.add(b)}
 const player=new THREE.Group();scene.add(player);
-const skin=M(0xc58b65,.82),shirt=M(0x151b28,.82),pants=M(0x171717,.9),shoes=M(0x080808,.7),hair=M(0x171717,.9),eyeWhite=M(0xffffff),eyeBlack=M(0x171717);
-function humanSphere(parent,x,y,z,sx,sy,sz,mat){const o=new THREE.Mesh(new THREE.SphereGeometry(1,24,16),mat);o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}
-function humanLimb(parent,x,y,z,rx,ry,rz,len,mat){const g=new THREE.Group();g.position.set(x,y,z);parent.add(g);const part=new THREE.Mesh(new THREE.CapsuleGeometry(rx,len,5,12),mat);part.position.y=-len*.42;part.castShadow=true;part.receiveShadow=true;g.add(part);return g}
-// Körper und Kopf
-humanSphere(player,0,1.48,0,.43,.62,.27,shirt);
-cyl(player,0,2.02,0,.13,.14,.22,skin);
-humanSphere(player,0,2.36,0,.29,.37,.27,skin);
-humanSphere(player,0,2.62,-.035,.30,.16,.28,hair);
-humanSphere(player,0,2.49,-.22,.27,.12,.10,hair);
-for(const s of [-1,1]){
- humanSphere(player,s*.295,2.36,0,.07,.12,.07,skin);
- humanSphere(player,s*.105,2.40,.245,.045,.052,.025,eyeWhite);
- humanSphere(player,s*.105,2.40,.268,.021,.029,.012,eyeBlack);
- humanSphere(player,s*.105,2.49,.246,.07,.018,.025,hair);
+const skin=M(0xb87958,.88), shirt=M(0x282522,.92), leather=M(0x101316,.32,.25),
+      leatherEdge=M(0x343a3e,.42,.3), pants=M(0x17191b,.92),
+      shoes=M(0x090b0d,.72), hair=M(0x171514,.95),
+      beard=M(0x211c19,.98), eyeWhite=M(0xd8d2c8), eyeBlack=M(0x171514),
+      metal=M(0x8d969b,.25,.85), shirtPrint=M(0x77716a,.9);
+function humanSphere(parent,x,y,z,sx,sy,sz,mat){
+ const o=new THREE.Mesh(new THREE.SphereGeometry(1,32,24),mat);
+ o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o;
 }
-humanSphere(player,0,2.29,.265,.045,.08,.055,skin);
-humanSphere(player,0,2.19,.25,.085,.018,.018,M(0x713b36));
-// bewegliche Arme und Hände
+function humanBox(parent,x,y,z,w,h,d,mat,rz=0){
+ const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);
+ o.position.set(x,y,z);o.rotation.z=rz;o.castShadow=true;o.receiveShadow=true;parent.add(o);return o;
+}
+function capsule(parent,x,y,z,r,len,mat){
+ const o=new THREE.Mesh(new THREE.CapsuleGeometry(r,len,8,16),mat);
+ o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o;
+}
+// Lederjacke mit Schulterform, Kragen, Reißverschluss und Taschen
+humanSphere(player,0,1.53,0,.43,.61,.29,leather);
+humanSphere(player,0,1.48,.235,.31,.48,.105,shirt);
+humanBox(player,0,1.54,.305,.018,.91,.025,metal);
+for(const s of [-1,1]){
+ const lapel=humanBox(player,s*.17,1.91,.285,.17,.48,.055,leatherEdge,s*-.34);
+ humanBox(player,s*.265,1.37,.275,.19,.19,.035,leatherEdge,s*-.12);
+ humanBox(player,s*.27,1.25,.296,.14,.012,.012,metal);
+ humanSphere(player,s*.40,1.99,0,.17,.17,.18,leather);
+ // Nähte auf den Schultern
+ humanBox(player,s*.29,1.94,.17,.018,.27,.018,metal,s*.5);
+}
+humanSphere(player,0,2.08,0,.14,.16,.14,skin);
+// Hals, Kopf, Ohren
+humanSphere(player,0,2.20,0,.14,.22,.14,skin);
+humanSphere(player,0,2.49,0,.285,.36,.255,skin);
+for(const s of [-1,1])humanSphere(player,s*.285,2.48,0,.065,.115,.075,skin);
+// Haare: kurze, unregelmäßige Frisur
+humanSphere(player,0,2.76,-.025,.29,.145,.265,hair);
+humanSphere(player,0,2.68,.17,.275,.09,.13,hair);
+for(let i=0;i<7;i++){
+ const x=-.22+i*.073;
+ humanSphere(player,x,2.79+Math.sin(i*1.7)*.025,-.03,.075,.09,.11,hair);
+}
+// Augen, Brauen, Nase und Mund auf der Vorderseite (+Z)
+for(const s of [-1,1]){
+ humanSphere(player,s*.105,2.51,.231,.047,.034,.023,eyeWhite);
+ humanSphere(player,s*.105,2.51,.251,.021,.027,.012,eyeBlack);
+ humanBox(player,s*.105,2.565,.23,.105,.025,.025,beard,s*-.08);
+}
+humanSphere(player,0,2.435,.265,.045,.085,.055,skin);
+humanSphere(player,0,2.375,.255,.075,.018,.018,M(0x50302b));
+// Bart und Kieferlinie
+humanSphere(player,0,2.30,.105,.245,.15,.19,beard);
+humanSphere(player,0,2.34,.235,.19,.105,.055,beard);
+humanSphere(player,0,2.27,.22,.12,.045,.045,beard);
+// Dunkles T-Shirt mit dezenter Grafik
+humanBox(player,0,1.57,.344,.19,.24,.018,shirtPrint);
+humanBox(player,0,1.39,.345,.13,.018,.018,metal);
+// Arme: Lederärmel, Unterarme und Hände
 const arms=[],legs=[];
 for(const s of [-1,1]){
- const arm=new THREE.Group();arm.position.set(s*.43,1.88,0);player.add(arm);arms.push(arm);
- const upper=new THREE.Mesh(new THREE.CapsuleGeometry(.115,.36,5,12),shirt);upper.position.y=-.25;upper.castShadow=true;arm.add(upper);
- const elbow=new THREE.Mesh(new THREE.SphereGeometry(.105,16,12),skin);elbow.position.y=-.48;arm.add(elbow);
- const fore=new THREE.Mesh(new THREE.CapsuleGeometry(.085,.34,5,12),skin);fore.position.y=-.70;fore.castShadow=true;arm.add(fore);
- humanSphere(arm,0,-.94,.015,.095,.12,.09,skin);
- for(let i=0;i<4;i++)humanSphere(arm,-.06+i*.04,-1.055,.035,.018,.065,.018,skin);
- const leg=new THREE.Group();leg.position.set(s*.20,1.08,0);player.add(leg);legs.push(leg);
- const thigh=new THREE.Mesh(new THREE.CapsuleGeometry(.14,.43,5,12),pants);thigh.position.y=-.27;thigh.castShadow=true;leg.add(thigh);
- const shin=new THREE.Mesh(new THREE.CapsuleGeometry(.115,.43,5,12),pants);shin.position.set(0,-.70,0);shin.castShadow=true;leg.add(shin);
- humanSphere(leg,0,-1.02,.105,.14,.09,.24,shoes);
+ const arm=new THREE.Group();arm.position.set(s*.40,1.96,0);player.add(arm);arms.push(arm);
+ const upper=capsule(arm,s*.035,-.25,0,.125,.31,leather);
+ upper.rotation.z=s*-.10;
+ const cuff=humanBox(arm,s*.045,-.53,.005,.22,.075,.22,leatherEdge,s*-.08);
+ capsule(arm,s*.045,-.76,.015,.083,.32,skin);
+ humanSphere(arm,s*.045,-.99,.04,.095,.12,.085,skin);
+ for(let i=0;i<4;i++)capsule(arm,s*.045-.055+i*.037,-1.105,.075,.018,.075,skin);
+ humanBox(arm,s*.045,-.57,.11,.18,.025,.018,metal);
+ // Uhr am linken Handgelenk
+ if(s===1){
+  humanBox(arm,.045,-.64,.015,.13,.065,.15,metal);
+  humanBox(arm,.045,-.64,.095,.09,.045,.015,M(0x252c32,.2,.6));
+ }
+ const leg=new THREE.Group();leg.position.set(s*.205,1.10,0);player.add(leg);legs.push(leg);
+ capsule(leg,0,-.27,0,.145,.39,pants);
+ capsule(leg,0,-.73,.005,.115,.42,pants);
+ humanBox(leg,0,-.48,.115,.20,.025,.018,leatherEdge);
+ humanSphere(leg,0,-1.015,.105,.145,.105,.25,shoes);
+ humanSphere(leg,0,-1.045,.255,.13,.07,.12,shoes);
+ for(let i=0;i<3;i++)humanBox(leg,-.055+i*.055,-.99,.17,.012,.012,.12,metal);
 }
+// Kragen und Nähte sichtbar über dem Shirt
+humanBox(player,0,2.015,.20,.30,.045,.08,leatherEdge);
+humanBox(player,-.19,1.68,.30,.12,.015,.012,metal,-.2);
+humanBox(player,.19,1.68,.30,.12,.015,.012,metal,.2);
 function makeCar(x,z,color){const g=new THREE.Group();scene.add(g);g.position.set(x,0,z);const paint=M(color,.25,.6),glass=M(0x315d70,.22,.5),rubber=M(0x101114),rim=M(0x9daeb4,.2,.8);box(g,0,.68,0,2.15,.62,4.2,paint);box(g,0,1.1,-.15,1.75,.65,2.25,glass);box(g,0,1.43,-.15,1.82,.12,2.3,paint);for(const s of [-1,1])for(const zz of [-1.35,1.35]){const w=new THREE.Mesh(new THREE.CylinderGeometry(.42,.42,.25,16),rubber);w.rotation.z=Math.PI/2;w.position.set(s*1.05,.48,zz);g.add(w);const h=new THREE.Mesh(new THREE.CylinderGeometry(.2,.2,.27,12),rim);h.rotation.z=Math.PI/2;h.position.copy(w.position);g.add(h)}for(const s of [-1,1]){box(g,s*.72,.94,.98,.42,.23,.08,glow);box(g,s*.72,.94,-2.08,.42,.22,.08,M(0xff273b))}return g}
 const car=makeCar(0,7,0xb51e38),traffic=[];for(let i=0;i<8;i++)traffic.push({g:makeCar(-80+Math.random()*160,-150+Math.random()*300,[0xeeeeea,0x1b526c,0xd7a52f,0x24282d][i%4]),v:.04+Math.random()*.05});
 const crowd=[];for(let i=0;i<24;i++){const p=new THREE.Group();scene.add(p);box(p,0,1.05,0,.4,.65,.25,M([0xe04d61,0x26a6a0,0xf0c34d,0xece7db][i%4]));const h=new THREE.Mesh(new THREE.SphereGeometry(.16,10,8),M([0x70472f,0xb77b55,0xd5a17b][i%3]));h.position.y=1.55;p.add(h);p.position.set(-100+Math.random()*190,0,-180+Math.random()*360);crowd.push({p,a:Math.random()*6})}
