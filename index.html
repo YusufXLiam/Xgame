@@ -159,6 +159,11 @@ function makeNPC(i){
  if(i%5===0){humanSphere(p,0,1.12,-.155,.19,.28,.085,bag);humanBox(p,-.12,1.22,-.19,.035,.28,.025,detail);humanBox(p,.12,1.22,-.19,.035,.28,.025,detail)}
  if(i%6===2){humanSphere(p,-.16,1.91,-.02,.055,.15,.06,hair);humanSphere(p,-.18,1.78,-.03,.065,.09,.07,hair)}
  if(i%4===1){humanBox(p,0,1.32,.15,.24,.055,.02,denim);}
+ // Character-specific accessories and silhouettes: caps, shades, earrings and chains.
+ if(i%7===0){humanSphere(p,0,1.955,-.005,.17,.045,.155,detail);humanBox(p,0,1.925,.13,.20,.025,.11,detail)}
+ if(i%5===1){for(const side of [-1,1])humanBox(p,side*.055,1.785,.151,.052,.025,.018,detail);humanBox(p,0,1.785,.15,.025,.012,.018,metal)}
+ if(i%6===3){humanSphere(p,0,1.51,.155,.095,.018,.018,metal);humanSphere(p,0,1.47,.16,.012,.035,.012,metal)}
+ if(i%4===2){humanSphere(p,-.16,1.73,-.015,.045,.10,.045,hair);humanSphere(p,-.17,1.62,-.015,.04,.12,.04,hair)}
  const arms=[],legs=[];
  for(const side of [-1,1]){
   const arm=new THREE.Group();arm.position.set(side*.245,1.37,0);p.add(arm);arms.push(arm);
@@ -177,7 +182,7 @@ function makeNPC(i){
   // Shoe laces catch a little light.
   for(let k=0;k<3;k++)humanBox(leg,0,-.65+k*.018,.14,.055,.008,.012,whiteEye);
  }
- p.scale.setScalar(1.42);
+ p.scale.set(1.42*(.94+(i%3)*.06),1.42*(.91+(i%5)*.045),1.42*(.95+(i%4)*.035));
  p.position.set(-100+Math.random()*190,-.12,-180+Math.random()*360);
  return {p,arms,legs,a:Math.random()*6,phase:Math.random()*6,pace:.78+Math.random()*.55,targetX:p.position.x+(Math.random()-.5)*24,targetZ:p.position.z+(Math.random()-.5)*24,pause:Math.random()*2,walk:0,turn:0,head:p.children[3]};
 }
