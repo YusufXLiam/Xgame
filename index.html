@@ -178,7 +178,7 @@ function makeNPC(i){
 }
 for(let i=0;i<24;i++)crowd.push(makeNPC(i));
 // Rigged, textured pedestrian models from vinish.dev (CC BY 4.0).
-const npcModelUrls=['https://models.vinish.dev/people/casual-man.glb','https://models.vinish.dev/people/casual-woman.glb','https://models.vinish.dev/people/business-man.glb','https://models.vinish.dev/people/business-woman.glb','https://models.vinish.dev/people/construction-worker.glb','https://models.vinish.dev/people/soldier.glb','https://models.vinish.dev/people/doctor.glb','https://models.vinish.dev/people/runner-woman.glb'];
+const npcModelUrls=['https://models.vinish.dev/people/casual-man.glb','https://models.vinish.dev/people/casual-woman.glb','https://models.vinish.dev/people/business-man.glb','https://models.vinish.dev/people/business-woman.glb','https://models.vinish.dev/people/construction-worker.glb','https://models.vinish.dev/people/runner-woman.glb'];
 async function loadDetailedCrowd(){
  const loader=new GLTFLoader(),models=[];
  for(const url of npcModelUrls){try{models.push(await loader.loadAsync(url))}catch(err){console.warn('NPC model failed:',url,err)}}
@@ -186,7 +186,7 @@ async function loadDetailedCrowd(){
  crowd.forEach((o,i)=>{
   const gltf=models[i%models.length],model=cloneSkeleton(gltf.scene);
   model.traverse(n=>{if(n.isMesh){n.castShadow=true;n.receiveShadow=true}});
-  const bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new THREE.Vector3()),scale=2.78/Math.max(size.y,.01);
+  const bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new THREE.Vector3()),scale=1.78/Math.max(size.y,.01);
   model.scale.setScalar(scale);model.position.y=-bounds.min.y*scale;
   const root=new THREE.Group();root.add(model);root.position.copy(o.p.position);root.rotation.copy(o.p.rotation);
   scene.remove(o.p);scene.add(root);o.p=root;o.mixer=new THREE.AnimationMixer(model);
