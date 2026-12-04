@@ -12,8 +12,8 @@
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.161.0/build/three.module.js';
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x9bcfe8);scene.fog=new THREE.FogExp2(0x9bcfe8,.0016);
-const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,1200),renderer=new THREE.WebGLRenderer({antialias:true});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.1;document.querySelector('#game').appendChild(renderer.domElement);
-scene.add(new THREE.HemisphereLight(0xc9edff,0x80604c,2));const sun=new THREE.DirectionalLight(0xffe0b0,3);sun.position.set(-100,150,80);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-150;sun.shadow.camera.right=150;sun.shadow.camera.top=150;sun.shadow.camera.bottom=-150;scene.add(sun);
+const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,1200),renderer=new THREE.WebGLRenderer({antialias:true});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.1;document.querySelector('#game').appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xc9edff,0x80604c,2));const sun=new THREE.DirectionalLight(0xffe0b0,3);sun.position.set(-100,150,80);sun.castShadow=true;sun.shadow.mapSize.set(3072,3072);sun.shadow.bias=-0.00015;sun.shadow.normalBias=.025;sun.shadow.camera.left=-150;sun.shadow.camera.right=150;sun.shadow.camera.top=150;sun.shadow.camera.bottom=-150;scene.add(sun);
 const M=(c,r=.8,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});function box(p,x,y,z,w,h,d,m){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;p.add(o);return o}function cyl(p,x,y,z,a,b,h,m,n=10){const o=new THREE.Mesh(new THREE.CylinderGeometry(a,b,h,n),m);o.position.set(x,y,z);o.castShadow=true;p.add(o);return o}
 box(scene,0,-.55,0,500,1,500,M(0x72a36a));box(scene,115,-.25,0,190,.5,500,M(0x208eae,.25,.2));box(scene,0,-.03,0,24,.15,500,M(0xd7bd8a));for(let i=0;i<5;i++)box(scene,18+i*5,-.05,0,5,.12,500,M([0xe7d09c,0xe4c68e,0xd8bc83,0xcdb47d,0xc5b07d][i]));
 const asphalt=M(0x30363c),curb=M(0xbab5a8),line=M(0xe6dfc7);for(let x=-100;x<=100;x+=40){box(scene,x,0,0,13,.12,500,asphalt);box(scene,x-7,.08,0,1,.08,500,curb);box(scene,x+7,.08,0,1,.08,500,curb);for(let z=-230;z<240;z+=18)box(scene,x,.08,z,.2,.04,7,line)}for(let z=-100;z<=100;z+=40){box(scene,0,0,z,500,.12,13,asphalt);box(scene,0,.08,z-7,500,.08,1,curb);box(scene,0,.08,z+7,500,.08,1,curb);for(let x=-240;x<240;x+=18)box(scene,x,.08,z,7,.04,.2,line)}
@@ -120,37 +120,54 @@ const npcShoes=M(0x17191d,.85),npcEye=M(0x211b18,.9);
 function makeNPC(i){
  const p=new THREE.Group(),skin=npcSkins[i%npcSkins.length],top=npcShirts[i%npcShirts.length],bottom=npcPants[(i*3)%npcPants.length],hair=npcHairs[(i*5)%npcHairs.length];
  scene.add(p);
- // Natural torso, neck and head
- humanSphere(p,0,1.12,0,.235,.36,.145,top);
- humanSphere(p,0,.91,0,.22,.16,.14,bottom);
- humanSphere(p,0,1.51,0,.075,.12,.075,skin);
- humanSphere(p,0,1.76,0,.145,.19,.135,skin);
+ const detail=M(0x282522,.78),sole=M(0x080a0c,.9),belt=M(0x6e5540,.6),whiteEye=M(0xe8e2d8,.65);
+ // Slightly varied body proportions make the crowd feel less duplicated.
+ const bodyW=.215+(i%4)*.009,headScale=.94+(i%5)*.035;
+ humanSphere(p,0,1.12,0,bodyW,.36,.15,top);
+ humanSphere(p,0,.91,0,.22,.16,.145,bottom);
+ humanSphere(p,0,1.50,0,.072,.12,.072,skin);
+ humanSphere(p,0,1.765,0,.145*headScale,.19*headScale,.137*headScale,skin);
+ // Ears, eyes, pupils, brows, nose and mouth face the direction of travel.
  for(const side of [-1,1]){
-  humanSphere(p,side*.145,1.75,0,.035,.065,.045,skin);
-  humanSphere(p,side*.052,1.78,.122,.018,.022,.012,npcEye);
+  humanSphere(p,side*.146,1.76,0,.035,.063,.045,skin);
+  humanSphere(p,side*.054,1.785,.126,.024,.027,.014,whiteEye);
+  humanSphere(p,side*.054,1.785,.139,.011,.018,.008,npcEye);
+  humanBox(p,side*.054,1.824,.125,.052,.012,.018,hair,side*-.08);
  }
- // Hair cap and a small fringe; some NPCs have shorter hair
+ humanSphere(p,0,1.735,.145,.025,.048,.03,skin);
+ humanBox(p,0,1.695,.139,.055,.012,.012,M(0x70483c,.9));
+ // Distinct hair silhouettes: short cut, side sweep, or tied-back look.
  humanSphere(p,0,1.91,-.012,.15,.075,.14,hair);
- humanSphere(p,0,1.86,.095,.13,.045,.065,hair);
+ if(i%3===1)humanSphere(p,.055,1.94,-.07,.105,.055,.16,hair);
+ else if(i%3===2){humanSphere(p,0,1.86,-.14,.12,.09,.10,hair);humanSphere(p,-.13,1.88,-.04,.045,.10,.08,hair)}
+ else humanSphere(p,0,1.86,.095,.13,.045,.065,hair);
+ // Shirt collar, layered hems and individual pocket / graphic detail.
+ humanSphere(p,0,1.405,.025,.09,.035,.11,top);
+ humanBox(p,0,.99,.145,.25,.025,.018,belt);
+ humanBox(p,0,.99,.158,.035,.04,.018,metal);
+ if(i%2===0)humanBox(p,.105,1.20,.145,.075,.095,.012,detail);
+ else humanBox(p,-.08,1.20,.148,.055,.12,.012,M(0xe9dfc9,.8));
  const arms=[],legs=[];
  for(const side of [-1,1]){
   const arm=new THREE.Group();arm.position.set(side*.245,1.37,0);p.add(arm);arms.push(arm);
-  const sleeve=capsule(arm,0,-.19,0,.075,.22,top);
-  sleeve.rotation.z=side*-.08;
-  capsule(arm,0,-.46,.008,.055,.25,skin);
-  humanSphere(arm,0,-.62,.025,.06,.075,.055,skin);
+  const sleeve=capsule(arm,0,-.19,0,.078,.23,top);sleeve.rotation.z=side*-.08;
+  humanBox(arm,0,-.34,.005,.14,.035,.14,top,side*-.06);
+  capsule(arm,0,-.48,.008,.055,.25,skin);
+  humanSphere(arm,0,-.63,.025,.06,.075,.055,skin);
+  // A subtle wrist band on a few pedestrians.
+  if(i%4===0&&side===1)humanBox(arm,0,-.55,.015,.12,.035,.12,metal);
   const leg=new THREE.Group();leg.position.set(side*.115,.83,0);p.add(leg);legs.push(leg);
   capsule(leg,0,-.19,0,.095,.24,bottom);
-  capsule(leg,0,-.48,.008,.072,.28,bottom);
-  humanSphere(leg,0,-.68,.065,.085,.065,.15,npcShoes);
+  humanSphere(leg,0,-.34,.015,.10,.075,.105,bottom);
+  capsule(leg,0,-.49,.008,.072,.28,bottom);
+  humanSphere(leg,0,-.68,.065,.09,.065,.15,npcShoes);
+  humanSphere(leg,0,-.704,.115,.084,.025,.115,sole);
+  // Shoe laces catch a little light.
+  for(let k=0;k<3;k++)humanBox(leg,0,-.65+k*.018,.14,.055,.008,.012,whiteEye);
  }
- // Small clothing variation: collar and belt
- humanSphere(p,0,1.405,.018,.085,.035,.105,top);
- humanSphere(p,0,.94,.13,.13,.018,.018,M(0x77716a,.7));
- // NPCs auf Spielerhoehe skalieren und am Boden ausrichten
  p.scale.setScalar(1.42);
  p.position.set(-100+Math.random()*190,-.12,-180+Math.random()*360);
- return {p,arms,legs,a:Math.random()*6,phase:Math.random()*6,pace:.85+Math.random()*.45,targetX:p.position.x+(Math.random()-.5)*24,targetZ:p.position.z+(Math.random()-.5)*24,pause:Math.random()*2,walk:0,turn:0};
+ return {p,arms,legs,a:Math.random()*6,phase:Math.random()*6,pace:.78+Math.random()*.55,targetX:p.position.x+(Math.random()-.5)*24,targetZ:p.position.z+(Math.random()-.5)*24,pause:Math.random()*2,walk:0,turn:0,head:p.children[3]};
 }
 for(let i=0;i<24;i++)crowd.push(makeNPC(i));
 const keys={};let yaw=0,pitch=.15,vy=0,grounded=true,inCar=false,third=true,joy={x:0,y:0},sprinting=false,gaitBlend=0;addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyE')toggleCar();if(e.code==='KeyV')toggleView()});addEventListener('keyup',e=>keys[e.code]=false);function say(s){const t=document.querySelector('#toast');t.textContent=s;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),1700)}function toggleCar(){inCar=!inCar;if(inCar){player.visible=false;car.position.set(player.position.x,0,player.position.z);say('Eingestiegen · WASD zum Fahren')}else{player.visible=true;player.position.set(car.position.x+2.3,0,car.position.z);say('Ausgestiegen')}}function toggleView(){third=!third;document.querySelector('#cam').textContent='KAMERA: '+(third?'THIRD PERSON':'FIRST PERSON')}document.querySelector('#cam').onclick=toggleView;document.querySelector('#view').onclick=toggleView;document.querySelector('#enter').onclick=toggleCar;
@@ -204,7 +221,7 @@ traffic.forEach((v,i)=>{v.g.position.x+=Math.sin(t*.2+i)*v.v;v.g.position.z+=Mat
  o.arms[1].rotation.x=step*.72-.06*blend;
  o.arms[0].rotation.z=THREE.MathUtils.damp(o.arms[0].rotation.z,moving?-.06:0,7,dt);
  o.arms[1].rotation.z=THREE.MathUtils.damp(o.arms[1].rotation.z,moving?.06:0,7,dt);
- o.p.position.y=Math.abs(Math.sin(phase*2))*.035*blend;
+ o.p.position.y=Math.abs(Math.sin(phase*2))*.045*blend;\n const head=o.p.children[3];if(head)head.rotation.z=Math.sin(t*1.1+o.phase)*.025*blend;
 });
 if(third){const off=new THREE.Vector3(-Math.sin(yaw)*8,4+pitch*3,-Math.cos(yaw)*8);camera.position.lerp(new THREE.Vector3(target.position.x+off.x,target.position.y+off.y,target.position.z+off.z),.12);camera.lookAt(target.position.x,target.position.y+1.3,target.position.z)}else{camera.position.set(target.position.x,target.position.y+2.1,target.position.z);camera.rotation.set(pitch,yaw,0,'YXZ')}drawMap();renderer.render(scene,camera)}animate();addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
 </script></body></html>
