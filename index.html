@@ -5,6 +5,7 @@
 #hud{position:fixed;inset:0;pointer-events:none;text-shadow:0 2px 6px #0009}.brand{position:absolute;top:16px;left:18px;font-size:25px;font-weight:1000;letter-spacing:5px}.brand span{color:#69efff}#money{position:absolute;right:16px;top:15px;background:#071522bd;border:1px solid #ffffff44;border-radius:12px;padding:10px 14px;font-weight:bold}.cash{font-size:20px;color:#8ef0ad;margin-top:3px}#mission{position:absolute;left:18px;top:65px;background:#071522bd;border:1px solid #ffffff44;border-radius:12px;padding:12px;width:230px;font-size:12px;line-height:1.5}#mission b{color:#ffd27c;letter-spacing:2px;font-size:10px}#help{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);white-space:nowrap;background:#071522bd;border:1px solid #ffffff44;border-radius:10px;padding:9px 13px;font-size:11px}#map{position:absolute;right:18px;bottom:18px;width:220px;height:220px;border:2px solid #fff9;border-radius:50%;overflow:hidden;background:#071522bd}#toast{position:absolute;top:23%;left:50%;transform:translate(-50%,-10px);opacity:0;background:#071522ed;border:1px solid #fff6;padding:11px 18px;border-radius:10px;transition:.2s}#toast.show{opacity:1;transform:translate(-50%,0)}
 #cam{position:fixed;top:15px;left:50%;transform:translateX(-50%);padding:9px 12px;border:1px solid #fff8;background:#071522d9;color:white;border-radius:10px;font-weight:bold}#stick{position:fixed;left:20px;bottom:22px;width:120px;height:120px;border:1px solid #fff8;background:#07152266;border-radius:50%;touch-action:none}#nub{position:absolute;left:36px;top:36px;width:46px;height:46px;border-radius:50%;background:#e5fbffbd;border:2px solid white}#buttons{position:fixed;right:16px;bottom:22px;display:grid;grid-template-columns:repeat(2,58px);gap:8px}#buttons button{height:52px;border:1px solid #fff9;border-radius:12px;background:#071522dd;color:white;font-weight:bold;touch-action:none}#start{position:fixed;inset:0;z-index:5;display:grid;place-items:center;background:linear-gradient(135deg,#061629ed,#143a4cbb)}.panel{width:min(430px,90vw);padding:28px;border:1px solid #ffffff55;border-radius:22px;background:#071522ed;text-align:center;box-shadow:0 25px 80px #0009}.panel h1{font-size:42px;letter-spacing:8px;margin:0}.panel h1 span{color:#69efff}.panel p{font-size:13px;line-height:1.55;color:#c6d6e5}#play{border:0;border-radius:12px;padding:14px 30px;background:linear-gradient(90deg,#3dd6e8,#5ce6ba);font-weight:1000;letter-spacing:2px;color:#061a28}
 @media(max-width:700px){.brand{font-size:19px;top:10px;left:10px}#money{top:9px;right:9px;padding:8px;font-size:11px}.cash{font-size:16px}#mission{left:9px;top:52px;width:170px;padding:9px;font-size:10px}#help{display:none}#map{width:160px;height:160px;right:9px;bottom:9px}#cam{top:auto;bottom:153px}}
+html,body,#game,canvas{touch-action:none;overscroll-behavior:none; -ms-content-zooming:none;}
 </style></head><body><div id="game"></div>
 <div id="hud"><div class="brand">X<span>G</span>AME</div><div id="money">KONTOSTAND<div class="cash">$ 2.450</div></div><div id="mission"><b>VICE COAST · FREIE FAHRT</b><br><strong>Ein neuer Tag in der Stadt</strong><br>Erkunde Strand, Ocean Drive und Downtown.</div><div id="help">WASD bewegen · SHIFT sprinten · SPACE springen · E Auto · V Kamera · Maus umsehen</div><div id="map"><canvas id="mini" width="200" height="200"></canvas></div><div id="toast"></div></div>
 <button id="cam">KAMERA: THIRD PERSON</button><div id="stick"><div id="nub"></div></div><div id="buttons"><button id="run">SPRINT</button><button id="jump">JUMP</button><button id="enter">AUTO</button><button id="view">CAM</button></div>
@@ -259,4 +260,22 @@ traffic.forEach((v,i)=>{v.g.position.x+=Math.sin(t*.2+i)*v.v;v.g.position.z+=Mat
  const head=o.p.children[3];if(head)head.rotation.z=Math.sin(t*1.1+o.phase)*.025*blend;
 });
 if(third){const off=new THREE.Vector3(-Math.sin(yaw)*8,4+pitch*3,-Math.cos(yaw)*8);camera.position.lerp(new THREE.Vector3(target.position.x+off.x,target.position.y+off.y,target.position.z+off.z),.12);camera.lookAt(target.position.x,target.position.y+1.3,target.position.z)}else{camera.position.set(target.position.x,target.position.y+2.1,target.position.z);camera.rotation.set(pitch,yaw,0,'YXZ')}drawMap();renderer.render(scene,camera)}animate();addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
-</script></body></html>
+</script>
+<script>
+/* XGAME: Browser-Zoom vollständig blockieren (Doppeltipp, Pinch, Wheel und Tastatur). */
+(function(){
+  const stop = e => { if (e.cancelable) e.preventDefault(); };
+  document.addEventListener('dblclick', stop, {capture:true, passive:false});
+  document.addEventListener('wheel', e => { if (e.ctrlKey || e.metaKey) stop(e); }, {capture:true, passive:false});
+  document.addEventListener('touchstart', e => { if (e.touches && e.touches.length > 1) stop(e); }, {capture:true, passive:false});
+  document.addEventListener('touchmove', e => { if (e.touches && e.touches.length > 1) stop(e); }, {capture:true, passive:false});
+  ['gesturestart','gesturechange','gestureend'].forEach(type =>
+    document.addEventListener(type, stop, {capture:true, passive:false})
+  );
+  document.addEventListener('keydown', e => {
+    if ((e.ctrlKey || e.metaKey) && (['+','=','-','0'].includes(e.key) || e.code === 'NumpadAdd' || e.code === 'NumpadSubtract')) stop(e);
+  }, {capture:true});
+})();
+</script>
+
+</body></html>
