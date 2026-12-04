@@ -147,7 +147,9 @@ function makeNPC(i){
  // Small clothing variation: collar and belt
  humanSphere(p,0,1.405,.018,.085,.035,.105,top);
  humanSphere(p,0,.94,.13,.13,.018,.018,M(0x77716a,.7));
- p.position.set(-100+Math.random()*190,0,-180+Math.random()*360);
+ // NPCs auf Spielerhoehe skalieren und am Boden ausrichten
+ p.scale.setScalar(1.42);
+ p.position.set(-100+Math.random()*190,-.12,-180+Math.random()*360);
  return {p,arms,legs,a:Math.random()*6,phase:Math.random()*6,pace:.85+Math.random()*.45,targetX:p.position.x+(Math.random()-.5)*24,targetZ:p.position.z+(Math.random()-.5)*24,pause:Math.random()*2,walk:0,turn:0};
 }
 for(let i=0;i<24;i++)crowd.push(makeNPC(i));
