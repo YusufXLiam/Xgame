@@ -260,8 +260,8 @@ function updateMission(dt,t){
 }
 
 const clock=new THREE.Clock();function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04),t=clock.elapsedTime;let f=(keys.KeyW?1:0)-(keys.KeyS?1:0)-joy.y,r=(keys.KeyD?1:0)-(keys.KeyA?1:0)+joy.x,moving=Math.abs(f)+Math.abs(r)>.08,speed=(inCar?22:(keys.ShiftLeft||sprinting?10:5.2))*dt;const d=new THREE.Vector3(Math.sin(yaw),0,Math.cos(yaw)),sd=new THREE.Vector3(-Math.cos(yaw),0,Math.sin(yaw)),target=inCar?car:player;
-if(inCar){const steer=r;const driveDirection=f<0?-1:1;if(Math.abs(steer)>.04)car.rotation.y-=steer*dt*1.9*driveDirection;const carForward=new THREE.Vector3(Math.sin(car.rotation.y),0,Math.cos(car.rotation.y));car.position.addScaledVector(carForward,f*speed);player.position.copy(car.position)}else{
- player.position.addScaledVector(d,f*speed);player.position.addScaledVector(sd,r*speed);
+if(inCar){const steer=r;const driveDirection=f<0?-1:1;if(Math.abs(steer)>.04)car.rotation.y-=steer*dt*1.9*driveDirection;const carForward=new THREE.Vector3(Math.sin(car.rotation.y),0,Math.cos(car.rotation.y));moveWithCollision(car,carForward.x*f*speed,carForward.z*f*speed,2.15);player.position.copy(car.position)}else{
+ moveWithCollision(player,d.x*f*speed+sd.x*r*speed,d.z*f*speed+sd.z*r*speed,.68);
  if(moving)player.rotation.y=Math.atan2(d.x*f+sd.x*r,d.z*f+sd.z*r);
  const sprintingNow=keys.ShiftLeft||sprinting;
  gaitBlend=THREE.MathUtils.damp(gaitBlend,moving?1:0,moving?10:12,dt);
