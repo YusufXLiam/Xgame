@@ -218,19 +218,19 @@ function makeNPC(i){
  return {p,arms,legs,a:Math.random()*6,phase:Math.random()*6,pace:.78+Math.random()*.55,targetX:p.position.x+(Math.random()-.5)*24,targetZ:p.position.z+(Math.random()-.5)*24,pause:Math.random()*2,walk:0,turn:0,head:p.children[3]};
 }
 for(let i=0;i<24;i++)crowd.push(makeNPC(i));
-// Rigged, textured pedestrian models from vinish.dev (CC BY 4.0).
+// Adult-proportioned, rigged and textured pedestrian models from vinish.dev (CC BY 4.0).
 const npcModelUrls=['https://models.vinish.dev/people/casual-man.glb','https://models.vinish.dev/people/casual-woman.glb','https://models.vinish.dev/people/business-man.glb','https://models.vinish.dev/people/business-woman.glb','https://models.vinish.dev/people/construction-worker.glb','https://models.vinish.dev/people/runner-woman.glb'];
 let playerMixer=null,playerWalkAction=null,playerIdleAction=null,playerCurrentAction=null;
 async function loadDetailedCrowd(){
  const loader=new GLTFLoader(),models=[];
  for(const url of npcModelUrls){try{models.push(await loader.loadAsync(url))}catch(err){console.warn('NPC model failed:',url,err)}}
  if(!models.length)return;
- // Nutze dasselbe hochwertige, geriggte 3D-Menschenmodell auch für den Spieler.
+ // Nutze ein hochskaliertes, geriggtes Erwachsenenmodell auch für den Spieler.
  // Das bisherige prozedurale Modell bleibt als Fallback erhalten, falls das Laden fehlschlägt.
  const heroModel=cloneSkeleton(models[0].scene);
  heroModel.traverse(n=>{if(n.isMesh){n.castShadow=true;n.receiveShadow=true;if(n.material){n.material=Array.isArray(n.material)?n.material.map(m=>m.clone()):n.material.clone();}}});
  const heroBounds=new THREE.Box3().setFromObject(heroModel),heroSize=heroBounds.getSize(new THREE.Vector3());
- const heroScale=1.82/Math.max(heroSize.y,.01);
+ const heroScale=2.02/Math.max(heroSize.y,.01);
  heroModel.scale.setScalar(heroScale);heroModel.position.y=-heroBounds.min.y*heroScale;
  const heroRoot=new THREE.Group();heroRoot.add(heroModel);
  for(const child of player.children)child.visible=false;
@@ -246,7 +246,7 @@ async function loadDetailedCrowd(){
  crowd.forEach((o,i)=>{
   const gltf=models[i%models.length],model=cloneSkeleton(gltf.scene);
   model.traverse(n=>{if(n.isMesh){n.castShadow=true;n.receiveShadow=true}});
-  const bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new THREE.Vector3()),scale=1.78/Math.max(size.y,.01);
+  const bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new THREE.Vector3()),scale=1.98/Math.max(size.y,.01);
   model.scale.setScalar(scale);model.position.y=-bounds.min.y*scale;
   const root=new THREE.Group();root.add(model);root.position.copy(o.p.position);root.rotation.copy(o.p.rotation);
   scene.remove(o.p);scene.add(root);o.p=root;o.mixer=new THREE.AnimationMixer(model);
