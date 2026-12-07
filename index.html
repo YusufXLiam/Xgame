@@ -223,11 +223,15 @@ const npcModelUrls=['https://models.vinish.dev/people/casual-man.glb','https://m
 let playerMixer=null,playerWalkAction=null,playerIdleAction=null,playerCurrentAction=null;
 async function loadDetailedCrowd(){
  const loader=new GLTFLoader(),models=[];
+ // Eigenes, geriggtes Spieler-Modell: 56-Bone-Humanoid mit Idle-, Walk-, Wave- und Look-Around-Clips (CC0).
+ let heroGltf=null;
+ try{heroGltf=await loader.loadAsync('https://tevy.dev/models/casual-walker/v1/lod0.glb')}
+ catch(err){console.warn('Hero model failed, using fallback pedestrian:',err)}
+ // Unterschiedliche Passanten bleiben aus dem bisherigen CC-BY-4.0-Paket erhalten.
  for(const url of npcModelUrls){try{models.push(await loader.loadAsync(url))}catch(err){console.warn('NPC model failed:',url,err)}}
- if(!models.length)return;
- // Nutze ein hochskaliertes, geriggtes Erwachsenenmodell auch für den Spieler.
- // Das bisherige prozedurale Modell bleibt als Fallback erhalten, falls das Laden fehlschlägt.
- const heroModel=cloneSkeleton(models[0].scene);
+ if(!heroGltf&&!models.length){console.warn('No external character models could be loaded; procedural fallback remains active.');return}
+ const playerGltf=heroGltf||models[0];
+ const heroModel=cloneSkeleton(playerGltf.scene);
  heroModel.traverse(n=>{if(n.isMesh){n.castShadow=true;n.receiveShadow=true;if(n.material){n.material=Array.isArray(n.material)?n.material.map(m=>m.clone()):n.material.clone();}}});
  const heroBounds=new THREE.Box3().setFromObject(heroModel),heroSize=heroBounds.getSize(new THREE.Vector3());
  const heroScale=2.02/Math.max(heroSize.y,.01);
@@ -236,13 +240,14 @@ async function loadDetailedCrowd(){
  for(const child of player.children)child.visible=false;
  player.add(heroRoot);
  playerMixer=new THREE.AnimationMixer(heroModel);
- const heroClips=models[0].animations||[];
+ const heroClips=playerGltf.animations||[];
  const heroWalk=heroClips.find(c=>/walk|run/i.test(c.name));
  const heroIdle=heroClips.find(c=>/idle|stand/i.test(c.name));
  if(heroWalk){playerWalkAction=playerMixer.clipAction(heroWalk);playerWalkAction.play();playerWalkAction.setEffectiveWeight(heroIdle?0:1);}
  if(heroIdle){playerIdleAction=playerMixer.clipAction(heroIdle);playerIdleAction.play();playerIdleAction.setEffectiveWeight(1);}
  playerCurrentAction=playerIdleAction||playerWalkAction;
- console.info('High-detail player model loaded');
+ console.info('XGAME hero model loaded:',heroGltf?'Casual Walker (CC0)':'fallback pedestrian');
+ if(!models.length)return;
  crowd.forEach((o,i)=>{
   const gltf=models[i%models.length],model=cloneSkeleton(gltf.scene);
   model.traverse(n=>{if(n.isMesh){n.castShadow=true;n.receiveShadow=true}});
