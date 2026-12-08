@@ -402,7 +402,7 @@ async function loadDetailedCrowd(){
  const heroModel=cloneSkeleton(playerGltf.scene);
  heroModel.traverse(n=>{if(n.isMesh){n.castShadow=true;n.receiveShadow=true;if(n.material){n.material=Array.isArray(n.material)?n.material.map(m=>m.clone()):n.material.clone();}}});
  const heroBounds=new THREE.Box3().setFromObject(heroModel),heroSize=heroBounds.getSize(new THREE.Vector3());
- const heroScale=.50/Math.max(heroSize.y,.01);
+ const heroScale=.70/Math.max(heroSize.y,.01);
  heroModel.scale.setScalar(heroScale);heroModel.position.y=-heroBounds.min.y*heroScale;
  // Dark-brown skin tone: tint skin/body materials only, leaving clothing and hair unchanged.
  const skinTone=new THREE.Color(0x542b1b);
