@@ -387,7 +387,7 @@ const npcModelUrls=[
  'https://models.vinish.dev/people/construction-worker.glb',
  'https://models.vinish.dev/people/runner-woman.glb'
 ];
-let playerMixer=null,playerWalkAction=null,playerRunAction=null,playerIdleAction=null,playerCurrentAction=null;
+let playerMixer=null,playerWalkAction=null,playerRunAction=null,playerIdleAction=null,playerCurrentAction=null,heroArmBones=[];
 async function loadDetailedCrowd(){
  const loader=new GLTFLoader();
  loader.setMeshoptDecoder(MeshoptDecoder);
@@ -419,7 +419,7 @@ async function loadDetailedCrowd(){
  player.add(heroRoot);
  playerMixer=new THREE.AnimationMixer(heroModel);
  // Correct the imported rig's overly-wide arm pose and add a subtle counter-swing.
- const heroArmBones=[];
+ heroArmBones.length=0;
  heroModel.traverse(n=>{
   if(!n.isBone)return;
   const name=(n.name||'').toLowerCase().replace(/[ .-]/g,'_');
