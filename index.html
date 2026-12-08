@@ -380,14 +380,13 @@ for(let i=0;i<24;i++)crowd.push(makeNPC(i));
 // Adult-proportioned, rigged and textured pedestrian models from vinish.dev (CC BY 4.0).
 const npcModelUrls=[
  'https://tevy.dev/models/casual-walker/v1/lod0.glb',
- 'https://tevy.dev/models/dog-walker/v1/lod0.glb',
  'https://models.vinish.dev/people/casual-woman.glb',
  'https://models.vinish.dev/people/business-man.glb',
  'https://models.vinish.dev/people/business-woman.glb',
  'https://models.vinish.dev/people/construction-worker.glb',
  'https://models.vinish.dev/people/runner-woman.glb'
 ];
-let playerMixer=null,playerWalkAction=null,playerRunAction=null,playerIdleAction=null,playerCurrentAction=null,heroArmBones=[];
+let playerMixer=null,playerWalkAction=null,playerRunAction=null,playerIdleAction=null,playerCurrentAction=null;
 async function loadDetailedCrowd(){
  const loader=new GLTFLoader();
  loader.setMeshoptDecoder(MeshoptDecoder);
@@ -418,22 +417,12 @@ async function loadDetailedCrowd(){
  for(const child of player.children)child.visible=false;
  player.add(heroRoot);
  playerMixer=new THREE.AnimationMixer(heroModel);
- // Correct the imported rig's overly-wide arm pose and add a subtle counter-swing.
- heroArmBones.length=0;
- heroModel.traverse(n=>{
-  if(!n.isBone)return;
-  const name=(n.name||'').toLowerCase().replace(/[ .-]/g,'_');
-  if(/(upperarm|upper_arm|leftarm|rightarm|arm_l|arm_r)/.test(name)&&!/(forearm|lowerarm|lower_arm)/.test(name)){
-   const side=/(left|_l$)/.test(name)?-1:/(right|_r$)/.test(name)?1:0;
-   if(side)heroArmBones.push({bone:n,side,baseZ:n.rotation.z,baseX:n.rotation.x});
-  }
- });
  const heroClips=playerGltf.animations||[];
  const heroWalk=heroClips.find(c=>/walk/i.test(c.name));
  const heroRun=heroClips.find(c=>/run/i.test(c.name));
  const heroIdle=heroClips.find(c=>/idle|stand/i.test(c.name));
- if(heroWalk){playerWalkAction=playerMixer.clipAction(heroWalk);playerWalkAction.play();playerWalkAction.setEffectiveWeight(0);playerWalkAction.setEffectiveTimeScale(1.08);}
- if(heroRun){playerRunAction=playerMixer.clipAction(heroRun);playerRunAction.play();playerRunAction.setEffectiveWeight(0);playerRunAction.setEffectiveTimeScale(1.28);}
+ if(heroWalk){playerWalkAction=playerMixer.clipAction(heroWalk);playerWalkAction.play();playerWalkAction.setEffectiveWeight(0);playerWalkAction.setEffectiveTimeScale(1.0);}
+ if(heroRun){playerRunAction=playerMixer.clipAction(heroRun);playerRunAction.play();playerRunAction.setEffectiveWeight(0);playerRunAction.setEffectiveTimeScale(1.0);}
  if(heroIdle){playerIdleAction=playerMixer.clipAction(heroIdle);playerIdleAction.play();playerIdleAction.setEffectiveWeight(1);playerIdleAction.setEffectiveTimeScale(1);}
  playerCurrentAction=playerIdleAction||playerWalkAction||playerRunAction;
  console.info('XGAME hero model loaded: human-sized, dark-skinned player (textured, rigged)');
@@ -496,12 +485,10 @@ if(inCar){const steer=r;const driveDirection=f<0?-1:1;if(Math.abs(steer)>.04)car
  if(playerMixer){
   const next=!moving?(playerIdleAction||playerWalkAction):(sprintingNow?(playerRunAction||playerWalkAction):(playerWalkAction||playerIdleAction));
   if(next&&next!==playerCurrentAction){next.reset().fadeIn(.24);if(playerCurrentAction)playerCurrentAction.fadeOut(.24);playerCurrentAction=next}
-  // Animation cadence is matched to movement speed to reduce foot sliding.
-  if(playerWalkAction)playerWalkAction.setEffectiveTimeScale(sprintingNow?(playerRunAction?1:1.75):1);
-  if(playerRunAction)playerRunAction.setEffectiveTimeScale(1.12);
+  // Use the model's complete skeletal walk/run clips without overriding its arm joints.
+  if(playerWalkAction)playerWalkAction.setEffectiveTimeScale(sprintingNow?(playerRunAction?1:1.55):1.0);
+  if(playerRunAction)playerRunAction.setEffectiveTimeScale(1.0);
   playerMixer.update(dt);
-  const armSwing=Math.sin(t*(sprintingNow?15:10.5))*(sprintingNow?.10:.065)*gaitBlend;
-  for(const a of heroArmBones){a.bone.rotation.z=a.baseZ+a.side*.58;a.bone.rotation.x=a.baseX+armSwing*a.side;}
  }
  const cadence=t*(sprintingNow?15:10.5),stride=Math.sin(cadence)*gaitBlend*(sprintingNow?1.05:.72);
  const opposite=Math.sin(cadence+Math.PI)*gaitBlend*(sprintingNow?1.05:.72);
