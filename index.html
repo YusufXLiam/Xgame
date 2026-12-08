@@ -478,17 +478,17 @@ function updateMission(dt,t){
  if(Math.hypot(dx,dz)<5.2){missionCash+=m.reward;cashNode.textContent='$ '+missionCash.toLocaleString('de-DE');say('MISSION ERLEDIGT  +$ '+m.reward.toLocaleString('de-DE'));missionIndex++;if(missionIndex>=missionStops.length){missionDone=true;setMission();say('VICE COAST GEHÖRT DIR!')}else setMission()}
 }
 
-let carVelocity=0;const clock=new THREE.Clock();function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04),t=clock.elapsedTime;let f=(keys.KeyW?1:0)-(keys.KeyS?1:0)-joy.y,r=(keys.KeyD?1:0)-(keys.KeyA?1:0)+joy.x,moving=Math.abs(f)+Math.abs(r)>.08,speed=(keys.ShiftLeft||sprinting?10:5.2)*dt;const d=new THREE.Vector3(Math.sin(yaw),0,Math.cos(yaw)),sd=new THREE.Vector3(-Math.cos(yaw),0,Math.sin(yaw)),target=inCar?car:player;
+let carVelocity=0;const clock=new THREE.Clock();function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04),t=clock.elapsedTime;let f=(keys.KeyW?1:0)-(keys.KeyS?1:0)-joy.y,r=(keys.KeyD?1:0)-(keys.KeyA?1:0)+joy.x,moving=Math.hypot(f,r)>.08,sprintingNow=keys.ShiftLeft||sprinting,speed=(sprintingNow?5.4:2.65)*dt;const d=new THREE.Vector3(Math.sin(yaw),0,Math.cos(yaw)),sd=new THREE.Vector3(-Math.cos(yaw),0,Math.sin(yaw)),target=inCar?car:player;
 if(inCar){const steer=r;const driveDirection=f<0?-1:1;if(Math.abs(steer)>.04)car.rotation.y-=steer*dt*1.9*driveDirection;const cameraTurn=Math.atan2(Math.sin(car.rotation.y-yaw),Math.cos(car.rotation.y-yaw));yaw+=cameraTurn*Math.min(1,dt*6.5);const carForward=new THREE.Vector3(Math.sin(car.rotation.y),0,Math.cos(car.rotation.y));carVelocity=THREE.MathUtils.damp(carVelocity,f*22,f===0?3.5:2.4,dt);moveCarWithPedestrianCollision(carForward.x*carVelocity*dt,carForward.z*carVelocity*dt,dt,Math.abs(carVelocity));player.position.copy(car.position)}else{
  moveWithCollision(player,d.x*f*speed+sd.x*r*speed,d.z*f*speed+sd.z*r*speed,1.05);
  if(moving)player.rotation.y=Math.atan2(d.x*f+sd.x*r,d.z*f+sd.z*r);
- const sprintingNow=keys.ShiftLeft||sprinting;
- gaitBlend=THREE.MathUtils.damp(gaitBlend,moving?1:0,moving?10:12,dt);
+ gaitBlend=THREE.MathUtils.damp(gaitBlend,moving?1:0,moving?8:11,dt);
  if(playerMixer){
   const next=!moving?(playerIdleAction||playerWalkAction):(sprintingNow?(playerRunAction||playerWalkAction):(playerWalkAction||playerIdleAction));
-  if(next&&next!==playerCurrentAction){next.reset().fadeIn(.16);if(playerCurrentAction)playerCurrentAction.fadeOut(.16);playerCurrentAction=next}
-  if(playerWalkAction)playerWalkAction.setEffectiveTimeScale(sprintingNow?1.18:1.08);
-  if(playerRunAction)playerRunAction.setEffectiveTimeScale(1.32);
+  if(next&&next!==playerCurrentAction){next.reset().fadeIn(.24);if(playerCurrentAction)playerCurrentAction.fadeOut(.24);playerCurrentAction=next}
+  // Animation cadence is matched to movement speed to reduce foot sliding.
+  if(playerWalkAction)playerWalkAction.setEffectiveTimeScale(sprintingNow?(playerRunAction?1:1.75):1);
+  if(playerRunAction)playerRunAction.setEffectiveTimeScale(1.12);
   playerMixer.update(dt);
  }
  const cadence=t*(sprintingNow?15:10.5),stride=Math.sin(cadence)*gaitBlend*(sprintingNow?1.05:.72);
