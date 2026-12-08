@@ -402,7 +402,7 @@ async function loadDetailedCrowd(){
  const heroModel=cloneSkeleton(playerGltf.scene);
  heroModel.traverse(n=>{if(n.isMesh){n.castShadow=true;n.receiveShadow=true;if(n.material){n.material=Array.isArray(n.material)?n.material.map(m=>m.clone()):n.material.clone();}}});
  const heroBounds=new THREE.Box3().setFromObject(heroModel),heroSize=heroBounds.getSize(new THREE.Vector3());
- const heroScale=1.82/Math.max(heroSize.y,.01);
+ const heroScale=1.68/Math.max(heroSize.y,.01);
  heroModel.scale.setScalar(heroScale);heroModel.position.y=-heroBounds.min.y*heroScale;
  const heroRoot=new THREE.Group();heroRoot.add(heroModel);
  for(const child of player.children)child.visible=false;
@@ -421,7 +421,7 @@ async function loadDetailedCrowd(){
  crowd.forEach((o,i)=>{
   const gltf=models[i%models.length],model=cloneSkeleton(gltf.scene);
   model.traverse(n=>{if(n.isMesh){n.castShadow=true;n.receiveShadow=true}});
-  const bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new THREE.Vector3()),scale=1.78/Math.max(size.y,.01);
+  const bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new THREE.Vector3()),scale=1.66/Math.max(size.y,.01);
   model.scale.setScalar(scale);model.position.y=-bounds.min.y*scale;
   const root=new THREE.Group();root.add(model);root.position.copy(o.p.position);root.rotation.copy(o.p.rotation);
   scene.remove(o.p);scene.add(root);o.p=root;o.mixer=new THREE.AnimationMixer(model);
