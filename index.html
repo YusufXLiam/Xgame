@@ -418,6 +418,16 @@ async function loadDetailedCrowd(){
  for(const child of player.children)child.visible=false;
  player.add(heroRoot);
  playerMixer=new THREE.AnimationMixer(heroModel);
+ // Correct the imported rig's overly-wide arm pose and add a subtle counter-swing.
+ const heroArmBones=[];
+ heroModel.traverse(n=>{
+  if(!n.isBone)return;
+  const name=(n.name||'').toLowerCase().replace(/[ .-]/g,'_');
+  if(/(upperarm|upper_arm|leftarm|rightarm|arm_l|arm_r)/.test(name)&&!/(forearm|lowerarm|lower_arm)/.test(name)){
+   const side=/(left|_l$)/.test(name)?-1:/(right|_r$)/.test(name)?1:0;
+   if(side)heroArmBones.push({bone:n,side,baseZ:n.rotation.z,baseX:n.rotation.x});
+  }
+ });
  const heroClips=playerGltf.animations||[];
  const heroWalk=heroClips.find(c=>/walk/i.test(c.name));
  const heroRun=heroClips.find(c=>/run/i.test(c.name));
@@ -490,6 +500,8 @@ if(inCar){const steer=r;const driveDirection=f<0?-1:1;if(Math.abs(steer)>.04)car
   if(playerWalkAction)playerWalkAction.setEffectiveTimeScale(sprintingNow?(playerRunAction?1:1.75):1);
   if(playerRunAction)playerRunAction.setEffectiveTimeScale(1.12);
   playerMixer.update(dt);
+  const armSwing=Math.sin(t*(sprintingNow?15:10.5))*(sprintingNow?.10:.065)*gaitBlend;
+  for(const a of heroArmBones){a.bone.rotation.z=a.baseZ+a.side*.58;a.bone.rotation.x=a.baseX+armSwing*a.side;}
  }
  const cadence=t*(sprintingNow?15:10.5),stride=Math.sin(cadence)*gaitBlend*(sprintingNow?1.05:.72);
  const opposite=Math.sin(cadence+Math.PI)*gaitBlend*(sprintingNow?1.05:.72);
