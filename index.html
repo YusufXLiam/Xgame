@@ -14,22 +14,60 @@ html,body,#game,canvas{touch-action:none;overscroll-behavior:none; -ms-content-z
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.161.0/build/three.module.js';
 import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.161.0/examples/jsm/loaders/GLTFLoader.js';
+import { KTX2Loader } from 'https://cdn.jsdelivr.net/npm/three@0.161.0/examples/jsm/loaders/KTX2Loader.js';
+import { MeshoptDecoder } from 'https://cdn.jsdelivr.net/npm/three@0.161.0/examples/jsm/libs/meshopt_decoder.module.js';
 import { clone as cloneSkeleton } from 'https://cdn.jsdelivr.net/npm/three@0.161.0/examples/jsm/utils/SkeletonUtils.js';
 import { EffectComposer } from 'https://cdn.jsdelivr.net/npm/three@0.161.0/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'https://cdn.jsdelivr.net/npm/three@0.161.0/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'https://cdn.jsdelivr.net/npm/three@0.161.0/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'https://cdn.jsdelivr.net/npm/three@0.161.0/examples/jsm/postprocessing/OutputPass.js';
-const scene=new THREE.Scene();scene.background=new THREE.Color(0x9bcfe8);scene.fog=new THREE.FogExp2(0x9bcfe8,.00135);
-const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,1200),renderer=new THREE.WebGLRenderer({antialias:true});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.24;renderer.useLegacyLights=false;document.querySelector('#game').appendChild(renderer.domElement);
-const composer=new EffectComposer(renderer);composer.addPass(new RenderPass(scene,camera));const bloom=new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),.62,.48,.78);composer.addPass(bloom);composer.addPass(new OutputPass());
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x9fc8d7);scene.fog=new THREE.FogExp2(0x9fc8d7,.00082);
+const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,1200),renderer=new THREE.WebGLRenderer({antialias:true});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;renderer.useLegacyLights=false;document.querySelector('#game').appendChild(renderer.domElement);
+const composer=new EffectComposer(renderer);composer.addPass(new RenderPass(scene,camera));const bloom=new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),.22,.32,.88);composer.addPass(bloom);composer.addPass(new OutputPass());
 scene.add(new THREE.HemisphereLight(0xd8efff,0x665344,2.45));const ambientRim=new THREE.DirectionalLight(0x56dfff,.85);ambientRim.position.set(-80,28,90);scene.add(ambientRim);const fillLight=new THREE.DirectionalLight(0x9bcfff,.75);fillLight.position.set(80,45,-100);scene.add(fillLight);const sun=new THREE.DirectionalLight(0xffe0b0,3);sun.position.set(-100,150,80);sun.castShadow=true;sun.shadow.mapSize.set(3072,3072);sun.shadow.bias=-0.00015;sun.shadow.normalBias=.025;sun.shadow.camera.left=-150;sun.shadow.camera.right=150;sun.shadow.camera.top=150;sun.shadow.camera.bottom=-150;scene.add(sun);
 const M=(c,r=.8,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});function box(p,x,y,z,w,h,d,m){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;p.add(o);return o}function cyl(p,x,y,z,a,b,h,m,n=10){const o=new THREE.Mesh(new THREE.CylinderGeometry(a,b,h,n),m);o.position.set(x,y,z);o.castShadow=true;p.add(o);return o}
 box(scene,-400,-.55,0,1200,1,2200,M(0x72a36a));box(scene,2600,-.25,0,4800,.5,2200,M(0x208eae,.25,.2));box(scene,0,-.03,0,24,.15,2200,M(0xd7bd8a));box(scene,195,-.03,0,20,.15,2200,M(0xd7bd8a));for(let i=0;i<5;i++)box(scene,145+i*10,-.05,0,10,.12,2200,M([0xe7d09c,0xe4c68e,0xd8bc83,0xcdb47d,0xc5b07d][i]));
 const asphalt=M(0x30363c),curb=M(0xbab5a8),line=M(0xe6dfc7);
 for(let x=-960;x<=160;x+=40){box(scene,x,0,0,13,.12,2200,asphalt);box(scene,x-7,.08,0,1,.08,2200,curb);box(scene,x+7,.08,0,1,.08,2200,curb);for(let z=-1050;z<1060;z+=108)box(scene,x,.08,z,.2,.04,7,line)}
 for(let z=-1040;z<=1040;z+=40){box(scene,-400,0,z,1200,.12,13,asphalt);box(scene,-400,.08,z-7,1200,.08,1,curb);box(scene,-400,.08,z+7,1200,.08,1,curb);for(let x=-980;x<190;x+=108)box(scene,x,.08,z,7,.04,.2,line)}
-function texture(base){const c=document.createElement('canvas');c.width=256;c.height=512;const g=c.getContext('2d');g.fillStyle=base;g.fillRect(0,0,256,512);for(let y=14;y<500;y+=28)for(let x=12;x<250;x+=31){g.fillStyle=Math.random()>.48?'#ffe6a4':['#29485a','#52727d','#8eb4bb'][Math.floor(Math.random()*3)];g.fillRect(x,y,19,17);g.fillStyle='#ffffff25';g.fillRect(x+2,y+2,3,13)}const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=8;return new THREE.MeshStandardMaterial({map:tex,roughness:.72})}const facades=['#c7b9a2','#d5d1c5','#aebbc0','#d8b8a0','#9eabb0','#e2d7c2'].map(texture);let bi=0;
-const solidBuildings=[];function building(x,z,w,d,h){solidBuildings.push({x,z,hw:w/2+.42,hd:d/2+.42});const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),facades[bi++%facades.length]);b.position.y=h/2;b.castShadow=true;b.receiveShadow=true;g.add(b);box(g,0,h+.25,0,w+.5,.5,d+.5,M(0x697273));if(h>35)box(g,0,h+.7,0,w*.35,.4,d*.35,M(0x5c6769));if(bi%4===0){box(g,0,h*.55,d/2+.1,w*.6,1.8,.12,M(0x172b3b));box(g,0,h*.55,d/2+.19,w*.5,.14,.12,new THREE.MeshBasicMaterial({color:0xff49ba}))}}
+function texture(base){
+ const c=document.createElement('canvas');c.width=512;c.height=1024;const g=c.getContext('2d');
+ g.fillStyle=base;g.fillRect(0,0,512,1024);
+ for(let y=0;y<1024;y+=8){g.fillStyle='rgba(25,35,42,.035)';g.fillRect(0,y,512,1)}
+ for(let y=20;y<1000;y+=38){
+  g.fillStyle='rgba(45,53,58,.28)';g.fillRect(0,y-5,512,5);
+  for(let x=15;x<500;x+=43){
+   const lit=Math.random()>.66;
+   g.fillStyle='#344a56';g.fillRect(x-3,y-3,33,27);
+   const grad=g.createLinearGradient(x,y,x+28,y+22);
+   grad.addColorStop(0,lit?'#ffe8ae':'#35596a');grad.addColorStop(.55,lit?'#d9c99e':'#547d8b');grad.addColorStop(1,lit?'#8f9b8e':'#203d4e');
+   g.fillStyle=grad;g.fillRect(x,y,27,21);
+   g.fillStyle='rgba(255,255,255,.28)';g.fillRect(x+2,y+2,2,17);
+   g.fillStyle='rgba(12,25,32,.45)';g.fillRect(x+13,y,2,21);
+   if(Math.random()>.72){g.fillStyle='rgba(25,37,42,.42)';g.fillRect(x-2,y+22,31,3)}
+  }
+ }
+ for(let y=0;y<1024;y+=152){g.fillStyle='rgba(255,255,255,.15)';g.fillRect(0,y,512,4);g.fillStyle='rgba(35,45,48,.25)';g.fillRect(0,y+5,512,3)}
+ const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=8;tex.wrapS=tex.wrapT=THREE.RepeatWrapping;
+ return new THREE.MeshStandardMaterial({map:tex,roughness:.62,metalness:.08})
+}const facades=['#c7b9a2','#d5d1c5','#aebbc0','#d8b8a0','#9eabb0','#e2d7c2'].map(texture);let bi=0;
+const solidBuildings=[];
+function building(x,z,w,d,h){
+ solidBuildings.push({x,z,hw:w/2+.55,hd:d/2+.55});
+ const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
+ const facade=facades[bi++%facades.length],baseMat=M([0x777a76,0x9a9284,0x777f82,0xb0a38f][bi%4],.9);
+ const podium=Math.min(5.5,h*.18);
+ box(g,0,podium/2,0,w+.65,podium,d+.65,baseMat);
+ const b=new THREE.Mesh(new THREE.BoxGeometry(w,h-podium,d),facade);b.position.y=podium+(h-podium)/2;b.castShadow=true;b.receiveShadow=true;g.add(b);
+ // Architectural cornices and a stepped rooftop silhouette.
+ box(g,0,h-.12,0,w+.55,.24,d+.55,M(0x8c918d,.72));
+ box(g,0,h+.16,0,w+.25,.32,d+.25,M(0x626e70,.75));
+ if(h>30){box(g,0,h+.48,0,w*.48,.32,d*.48,M(0x59676c,.7));box(g,0,h+.68,0,w*.25,.08,d*.25,M(0x8eaaa9,.45,.2))}
+ // Storefront glazing on ground floors and a colored sign band.
+ if(w>18){box(g,0,1.8,d/2+.04,w*.78,2.7,.09,M(0x173b4b,.2,.3));box(g,0,3.35,d/2+.10,w*.78,.18,.12,M([0x17a6ad,0xe29a42,0xe45b70,0x68a88b][bi%4],.5,.1))}
+ if(bi%3===0){for(let side of [-1,1]){box(g,side*(w/2+.08),h*.48,0,.16,Math.min(16,h*.42),d*.58,M(0x687d80,.7,.15))}}
+ if(bi%5===0&&h>24){for(let k=-1;k<=1;k++){box(g,k*w*.27,Math.min(h*.72,12),d/2+.18,w*.18,.12,.65,M(0x9a9d98,.6,.35));box(g,k*w*.27,Math.min(h*.72,12)+.45,d/2+.48,w*.18,.08,.08,M(0x454e50,.6,.2))}}
+}
 // Hundreds of city blocks across the enlarged playable region.
 for(let x=-960;x<=80;x+=80)for(let z=-1040;z<=1040;z+=80){
  const bx=x+20+(Math.random()-.5)*5,bz=z+20+(Math.random()-.5)*5;
@@ -224,8 +262,54 @@ const safeSpawn=spawnCandidates.find(([x,z])=>
   [[3,0],[-3,0],[0,3],[0,-3]].every(([dx,dz])=>!blockedAt(x+dx,z+dz,1.05))
 );
 if(safeSpawn)player.position.set(safeSpawn[0],0,safeSpawn[1]);
-function makeCar(x,z,color){const g=new THREE.Group();scene.add(g);g.position.set(x,0,z);const paint=M(color,.25,.6),glass=M(0x315d70,.22,.5),rubber=M(0x101114),rim=M(0x9daeb4,.2,.8);box(g,0,.68,0,2.15,.62,4.2,paint);box(g,0,1.1,-.15,1.75,.65,2.25,glass);box(g,0,1.43,-.15,1.82,.12,2.3,paint);for(const s of [-1,1])for(const zz of [-1.35,1.35]){const w=new THREE.Mesh(new THREE.CylinderGeometry(.42,.42,.25,16),rubber);w.rotation.z=Math.PI/2;w.position.set(s*1.05,.48,zz);g.add(w);const h=new THREE.Mesh(new THREE.CylinderGeometry(.2,.2,.27,12),rim);h.rotation.z=Math.PI/2;h.position.copy(w.position);g.add(h)}for(const s of [-1,1]){box(g,s*.72,.94,.98,.42,.23,.08,glow);box(g,s*.72,.94,-2.08,.42,.22,.08,M(0xff273b))}return g}
+function makeCar(x,z,color){
+ const g=new THREE.Group();scene.add(g);g.position.set(x,0,z);
+ const paint=M(color,.24,.68),glass=M(0x173849,.16,.42),rubber=M(0x090d11,.94),rim=M(0xb7c4c8,.22,.88),dark=M(0x11191e,.55,.3);
+ // Low, sculpted fastback body with separate bonnet, shoulders and rear deck.
+ box(g,0,.58,.02,2.05,.42,4.15,paint);
+ box(g,0,.78,1.02,1.98,.25,1.72,paint);
+ box(g,0,.78,-1.48,1.96,.28,1.12,paint);
+ const cabin=box(g,0,1.12,-.16,1.62,.72,2.08,glass);cabin.rotation.x=-.08;
+ box(g,0,1.48,-.20,1.63,.12,1.92,paint);
+ for(const side of [-1,1]){
+  box(g,side*.88,.78,0,.08,.28,3.2,dark);
+  box(g,side*.91,.72,1.52,.12,.12,.65,paint);
+  box(g,side*1.02,1.0,.62,.22,.12,.35,paint);
+  box(g,side*.99,1.0,.76,.14,.10,.08,glass);
+  box(g,side*.78,.94,2.03,.38,.20,.08,M(0xf4e8c9,.3,.2));
+  box(g,side*.78,.94,-2.04,.38,.20,.08,M(0xe3263c,.3,.15));
+  box(g,side*.79,.58,0,.10,.28,3.55,dark);
+  for(const zz of [-1.32,1.32]){
+   const tire=new THREE.Mesh(new THREE.CylinderGeometry(.43,.43,.27,32),rubber);tire.rotation.z=Math.PI/2;tire.position.set(side*1.02,.47,zz);g.add(tire);
+   const hub=new THREE.Mesh(new THREE.CylinderGeometry(.27,.27,.29,32),rim);hub.rotation.z=Math.PI/2;hub.position.copy(tire.position);g.add(hub);
+   const cap=new THREE.Mesh(new THREE.CylinderGeometry(.10,.10,.30,24),dark);cap.rotation.z=Math.PI/2;cap.position.copy(tire.position);g.add(cap);
+   for(let spoke=0;spoke<5;spoke++){const a=spoke*Math.PI*2/5;const sp=box(g,side*1.17,.47+Math.cos(a)*.17,zz+Math.sin(a)*.17,.035,.035,.27,rim);sp.rotation.x=a}
+  }
+ }
+ box(g,0,.38,2.12,1.45,.12,.12,dark);box(g,0,.38,-2.12,1.5,.12,.12,dark);
+ box(g,0,1.56,-.96,1.3,.07,.07,dark);
+ return g;
+}
 const car=makeCar(0,7,0xb51e38),traffic=[];for(let i=0;i<8;i++)traffic.push({g:makeCar(-80+Math.random()*160,-150+Math.random()*300,[0xeeeeea,0x1b526c,0xd7a52f,0x24282d][i%4]),v:.04+Math.random()*.05});
+async function upgradeVehicles(){
+ try{
+  const loader=new GLTFLoader();loader.setMeshoptDecoder(MeshoptDecoder);
+  const ktx=new KTX2Loader().setTranscoderPath('https://cdn.jsdelivr.net/npm/three@0.161.0/examples/jsm/libs/basis/');ktx.detectSupport(renderer);loader.setKTX2Loader(ktx);
+  const gltf=await loader.loadAsync('https://tevy.dev/models/muscle-car/v1/lod1.glb');
+  const template=gltf.scene;
+  const install=target=>{
+   const model=cloneSkeleton(template);
+   const bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new THREE.Vector3());
+   const scale=Math.min(2.12/Math.max(size.x,.01),4.15/Math.max(size.z,.01));
+   model.scale.setScalar(scale);model.position.y=-bounds.min.y*scale;
+   model.traverse(n=>{if(n.isMesh){n.castShadow=true;n.receiveShadow=true}});
+   target.clear();target.add(model);
+  };
+  install(car);traffic.forEach(t=>install(t.g));
+  console.info('XGAME detailed CC0 muscle car loaded');
+ }catch(err){console.warn('Detailed vehicle unavailable; detailed fallback remains active.',err)}
+}
+upgradeVehicles();
 const crowd=[];
 const npcSkins=[0x8c573b,0xb87958,0xd49a75,0xe0b18d,0x6f4535].map(c=>M(c,.9));
 const npcShirts=[0xe04d61,0x26a6a0,0xf0c34d,0xece7db,0x315b91,0x3c4148,0x8b684b].map(c=>M(c,.85));
@@ -294,10 +378,22 @@ function makeNPC(i){
 }
 for(let i=0;i<24;i++)crowd.push(makeNPC(i));
 // Adult-proportioned, rigged and textured pedestrian models from vinish.dev (CC BY 4.0).
-const npcModelUrls=['https://models.vinish.dev/people/casual-man.glb','https://models.vinish.dev/people/casual-woman.glb','https://models.vinish.dev/people/business-man.glb','https://models.vinish.dev/people/business-woman.glb','https://models.vinish.dev/people/construction-worker.glb','https://models.vinish.dev/people/runner-woman.glb'];
+const npcModelUrls=[
+ 'https://tevy.dev/models/casual-walker/v1/lod0.glb',
+ 'https://tevy.dev/models/dog-walker/v1/lod0.glb',
+ 'https://models.vinish.dev/people/casual-woman.glb',
+ 'https://models.vinish.dev/people/business-man.glb',
+ 'https://models.vinish.dev/people/business-woman.glb',
+ 'https://models.vinish.dev/people/construction-worker.glb',
+ 'https://models.vinish.dev/people/runner-woman.glb'
+];
 let playerMixer=null,playerWalkAction=null,playerRunAction=null,playerIdleAction=null,playerCurrentAction=null;
 async function loadDetailedCrowd(){
- const loader=new GLTFLoader(),models=[];
+ const loader=new GLTFLoader();
+ loader.setMeshoptDecoder(MeshoptDecoder);
+ const ktx2Loader=new KTX2Loader().setTranscoderPath('https://cdn.jsdelivr.net/npm/three@0.161.0/examples/jsm/libs/basis/');
+ ktx2Loader.detectSupport(renderer);loader.setKTX2Loader(ktx2Loader);
+ const models=[];
  // Spieler und Passanten nutzen die texturierten, menschlich proportionierten Modelle
  // mit echten Gesichtern/Kleidung und Idle-, Walk- sowie Run-Clips.
  for(const url of npcModelUrls){try{models.push(await loader.loadAsync(url))}catch(err){console.warn('Character model failed:',url,err)}}
