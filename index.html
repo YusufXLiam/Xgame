@@ -387,6 +387,7 @@ const npcModelUrls=[
  'https://models.vinish.dev/people/runner-woman.glb'
 ];
 let playerMixer=null,playerWalkAction=null,playerRunAction=null,playerIdleAction=null,playerCurrentAction=null;
+const heroRig={hips:[],spine:[],head:[],arms:[],forearms:[],thighs:[],shins:[],feet:[]};let heroProceduralWalk=false;
 async function loadDetailedCrowd(){
  const loader=new GLTFLoader();
  loader.setMeshoptDecoder(MeshoptDecoder);
@@ -425,6 +426,22 @@ async function loadDetailedCrowd(){
  if(heroRun){playerRunAction=playerMixer.clipAction(heroRun);playerRunAction.play();playerRunAction.setEffectiveWeight(0);playerRunAction.setEffectiveTimeScale(1.0);}
  if(heroIdle){playerIdleAction=playerMixer.clipAction(heroIdle);playerIdleAction.play();playerIdleAction.setEffectiveWeight(1);playerIdleAction.setEffectiveTimeScale(1);}
  playerCurrentAction=playerIdleAction||playerWalkAction||playerRunAction;
+ Object.values(heroRig).forEach(list=>list.length=0);
+ heroModel.traverse(n=>{
+  if(!n.isBone)return;
+  const name=(n.name||'').toLowerCase().replace(/[^a-z0-9]/g,'');
+  const item={bone:n,base:n.rotation.clone()};
+  if(/hips|pelvis/.test(name))heroRig.hips.push(item);
+  else if(/spine|chest/.test(name))heroRig.spine.push(item);
+  else if(/neck|head/.test(name))heroRig.head.push(item);
+  else if(/upperarm|armupper|shoulder/.test(name))heroRig.arms.push(item);
+  else if(/forearm|lowerarm|elbow/.test(name))heroRig.forearms.push(item);
+  else if(/upleg|thigh|upperleg/.test(name))heroRig.thighs.push(item);
+  else if(/leglower|lowerleg|calf|shin/.test(name))heroRig.shins.push(item);
+  else if(/foot|ankle/.test(name))heroRig.feet.push(item);
+ });
+ heroProceduralWalk=!heroWalk;
+ console.info('XGAME hero animation rig:',{clips:heroClips.map(c=>c.name),proceduralFallback:heroProceduralWalk,bones:Object.fromEntries(Object.entries(heroRig).map(([k,v])=>[k,v.length]))});
  console.info('XGAME hero model loaded: human-sized, dark-skinned player (textured, rigged)');
  if(!models.length)return;
  crowd.forEach((o,i)=>{
@@ -490,7 +507,18 @@ if(inCar){const steer=r;const driveDirection=f<0?-1:1;if(Math.abs(steer)>.04)car
   if(playerRunAction)playerRunAction.setEffectiveTimeScale(1.0);
   playerMixer.update(dt);
  }
- const cadence=t*(sprintingNow?15:10.5),stride=Math.sin(cadence)*gaitBlend*(sprintingNow?1.05:.72);
+ const cadence=t*(sprintingNow?11.8:8.2),stride=Math.sin(cadence)*gaitBlend*(sprintingNow?.78:.56);
+ if(heroProceduralWalk){
+  const swing=Math.sin(cadence),opposite=Math.sin(cadence+Math.PI);
+  for(const b of heroRig.thighs)b.bone.rotation.x=b.base.x+swing*(sprintingNow?.72:.52);
+  for(const b of heroRig.shins)b.bone.rotation.x=b.base.x+Math.max(0,-swing)*(sprintingNow?.9:.62);
+  for(const b of heroRig.feet)b.bone.rotation.x=b.base.x-Math.max(0,swing)*.22;
+  for(let i=0;i<heroRig.arms.length;i++){const b=heroRig.arms[i],side=i%2===0?1:-1;b.bone.rotation.x=b.base.x+opposite*side*(sprintingNow?.48:.34);b.bone.rotation.z=b.base.z+side*.08;}
+  for(const b of heroRig.forearms)b.bone.rotation.x=b.base.x-.12;
+  for(const b of heroRig.hips)b.bone.rotation.x=b.base.x+(sprintingNow?-.09:-.045)*gaitBlend;
+  for(const b of heroRig.spine)b.bone.rotation.x=b.base.x+(sprintingNow?-.10:-.035)*gaitBlend;
+  for(const b of heroRig.head)b.bone.rotation.z=b.base.z+Math.sin(t*1.6)*.012*gaitBlend;
+ }
  const opposite=Math.sin(cadence+Math.PI)*gaitBlend*(sprintingNow?1.05:.72);
  arms[0].rotation.x=THREE.MathUtils.damp(arms[0].rotation.x,opposite*.62,12,dt);
  arms[1].rotation.x=THREE.MathUtils.damp(arms[1].rotation.x,stride*.62,12,dt);
