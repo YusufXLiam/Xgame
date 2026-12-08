@@ -168,7 +168,7 @@ for(let z=-1000;z<=1000;z+=44){palm(177,z,.92+Math.random()*.16);palm(148,z+18,.
 const white=M(0xf4ead8);for(let z=-190;z<190;z+=13){cyl(scene,34,.55,z,.07,.07,1.1,white);box(scene,34.4,1.05,z,.9,.08,.08,white)}const umb=[0xf05a76,0x1d8cc2,0xf3d35c,0x48a978];for(let i=0;i<45;i++){let x=40+Math.random()*35,z=-210+Math.random()*420;cyl(scene,x,1.6,z,.06,.06,1.2,white);const u=new THREE.Mesh(new THREE.ConeGeometry(1.4,.55,12),M(umb[i%4]));u.position.set(x,2.25,z);scene.add(u);box(scene,x+1,.25,z,.9,.18,2,M(0xf4e4c4))}
 const lamp=M(0x303b43,.4,.7),glow=new THREE.MeshStandardMaterial({color:0xffe5a0,emissive:0xffb94d,emissiveIntensity:2});for(let x=-100;x<=100;x+=40)for(let z=-100;z<=100;z+=40){cyl(scene,x+9,3,z+9,.12,.16,6,lamp);const b=new THREE.Mesh(new THREE.SphereGeometry(.2,8,8),glow);b.position.set(x+9,5.6,z+8);scene.add(b)}
 const player=new THREE.Group();scene.add(player);
-const skin=M(0xb87958,.88), shirt=M(0x282522,.92), leather=M(0x101316,.32,.25),
+const skin=M(0x542b1b,.88), shirt=M(0x282522,.92), leather=M(0x101316,.32,.25),
       leatherEdge=M(0x343a3e,.42,.3), pants=M(0x17191b,.92),
       shoes=M(0x090b0d,.72), hair=M(0x171514,.95),
       beard=M(0x211c19,.98), eyeWhite=M(0xd8d2c8), eyeBlack=M(0x171514),
@@ -402,8 +402,18 @@ async function loadDetailedCrowd(){
  const heroModel=cloneSkeleton(playerGltf.scene);
  heroModel.traverse(n=>{if(n.isMesh){n.castShadow=true;n.receiveShadow=true;if(n.material){n.material=Array.isArray(n.material)?n.material.map(m=>m.clone()):n.material.clone();}}});
  const heroBounds=new THREE.Box3().setFromObject(heroModel),heroSize=heroBounds.getSize(new THREE.Vector3());
- const heroScale=1.48/Math.max(heroSize.y,.01);
+ const heroScale=.50/Math.max(heroSize.y,.01);
  heroModel.scale.setScalar(heroScale);heroModel.position.y=-heroBounds.min.y*heroScale;
+ // Dark-brown skin tone: tint skin/body materials only, leaving clothing and hair unchanged.
+ const skinTone=new THREE.Color(0x542b1b);
+ heroModel.traverse(n=>{
+  if(!n.isMesh||!n.material)return;
+  const mats=Array.isArray(n.material)?n.material:[n.material];
+  for(const mat of mats){
+   const label=((mat.name||'')+' '+(n.name||'')).toLowerCase();
+   if(/skin|body|face|head|arm|hand|leg|foot/.test(label)&&mat.color)mat.color.multiply(skinTone);
+  }
+ });
  const heroRoot=new THREE.Group();heroRoot.add(heroModel);
  for(const child of player.children)child.visible=false;
  player.add(heroRoot);
