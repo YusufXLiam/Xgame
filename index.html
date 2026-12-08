@@ -422,9 +422,9 @@ async function loadDetailedCrowd(){
  const heroWalk=heroClips.find(c=>/walk/i.test(c.name));
  const heroRun=heroClips.find(c=>/run/i.test(c.name));
  const heroIdle=heroClips.find(c=>/idle|stand/i.test(c.name));
- if(heroWalk){playerWalkAction=playerMixer.clipAction(heroWalk);playerWalkAction.play();playerWalkAction.setEffectiveWeight(0);}
- if(heroRun){playerRunAction=playerMixer.clipAction(heroRun);playerRunAction.play();playerRunAction.setEffectiveWeight(0);}
- if(heroIdle){playerIdleAction=playerMixer.clipAction(heroIdle);playerIdleAction.play();playerIdleAction.setEffectiveWeight(1);}
+ if(heroWalk){playerWalkAction=playerMixer.clipAction(heroWalk);playerWalkAction.play();playerWalkAction.setEffectiveWeight(0);playerWalkAction.setEffectiveTimeScale(1.08);}
+ if(heroRun){playerRunAction=playerMixer.clipAction(heroRun);playerRunAction.play();playerRunAction.setEffectiveWeight(0);playerRunAction.setEffectiveTimeScale(1.28);}
+ if(heroIdle){playerIdleAction=playerMixer.clipAction(heroIdle);playerIdleAction.play();playerIdleAction.setEffectiveWeight(1);playerIdleAction.setEffectiveTimeScale(1);}
  playerCurrentAction=playerIdleAction||playerWalkAction||playerRunAction;
  console.info('XGAME hero model loaded: human-sized, dark-skinned player (textured, rigged)');
  if(!models.length)return;
@@ -438,7 +438,7 @@ async function loadDetailedCrowd(){
   const clips=gltf.animations||[],findClip=names=>clips.find(c=>names.includes(c.name.toLowerCase()))||null;
   const walk=findClip(['walk','walking','walkcycle'])||clips.find(c=>/walk/i.test(c.name))||clips[0];
   const idle=findClip(['idle','standing','stand'])||clips.find(c=>/idle|stand/i.test(c.name));
-  if(walk){o.walkAction=o.mixer.clipAction(walk);o.walkAction.play()}
+  if(walk){o.walkAction=o.mixer.clipAction(walk);o.walkAction.play();o.walkAction.setEffectiveTimeScale(1);o.walkAction.setEffectiveWeight(1)}
   if(idle){o.idleAction=o.mixer.clipAction(idle);o.idleAction.play();if(o.walkAction)o.walkAction.setEffectiveWeight(0)}
   o.currentAction=o.idleAction||o.walkAction||null;o.walk=0;
  });
@@ -486,7 +486,9 @@ if(inCar){const steer=r;const driveDirection=f<0?-1:1;if(Math.abs(steer)>.04)car
  gaitBlend=THREE.MathUtils.damp(gaitBlend,moving?1:0,moving?10:12,dt);
  if(playerMixer){
   const next=!moving?(playerIdleAction||playerWalkAction):(sprintingNow?(playerRunAction||playerWalkAction):(playerWalkAction||playerIdleAction));
-  if(next&&next!==playerCurrentAction){next.reset().fadeIn(.22);if(playerCurrentAction)playerCurrentAction.fadeOut(.22);playerCurrentAction=next}
+  if(next&&next!==playerCurrentAction){next.reset().fadeIn(.16);if(playerCurrentAction)playerCurrentAction.fadeOut(.16);playerCurrentAction=next}
+  if(playerWalkAction)playerWalkAction.setEffectiveTimeScale(sprintingNow?1.18:1.08);
+  if(playerRunAction)playerRunAction.setEffectiveTimeScale(1.32);
   playerMixer.update(dt);
  }
  const cadence=t*(sprintingNow?15:10.5),stride=Math.sin(cadence)*gaitBlend*(sprintingNow?1.05:.72);
@@ -527,7 +529,8 @@ traffic.forEach((v,i)=>{v.g.position.x+=Math.sin(t*.2+i)*v.v;v.g.position.z+=Mat
  o.walk=blend;
  if(o.mixer){
   const next=moving?(o.walkAction||o.idleAction):(o.idleAction||o.walkAction);
-  if(next&&next!==o.currentAction){next.reset().fadeIn(.22);if(o.currentAction)o.currentAction.fadeOut(.22);o.currentAction=next}
+  if(next&&next!==o.currentAction){next.reset().fadeIn(.18);if(o.currentAction)o.currentAction.fadeOut(.18);o.currentAction=next}
+  if(o.walkAction)o.walkAction.setEffectiveTimeScale(THREE.MathUtils.clamp(o.pace,0.78,1.35));
   o.mixer.update(dt);return;
  }
  const phase=t*(5.8+o.pace*1.5)+o.phase,step=Math.sin(phase)*.48*blend;
