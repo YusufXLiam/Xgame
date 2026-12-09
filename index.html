@@ -419,28 +419,39 @@ async function loadDetailedCrowd(){
  player.add(heroRoot);
  playerMixer=new THREE.AnimationMixer(heroModel);
  const heroClips=playerGltf.animations||[];
- const heroWalk=heroClips.find(c=>/walk/i.test(c.name));
- const heroRun=heroClips.find(c=>/run/i.test(c.name));
- const heroIdle=heroClips.find(c=>/idle|stand/i.test(c.name));
+ const legTrack=c=>!!c&&c.tracks.some(track=>/(upleg|upperleg|thigh|lowerleg|leftleg|rightleg|calf|shin|foot|ankle)/i.test(track.name));
+ const heroWalkCandidate=heroClips.find(c=>/walk/i.test(c.name))||null;
+ const heroRunCandidate=heroClips.find(c=>/run/i.test(c.name))||null;
+ const heroWalk=legTrack(heroWalkCandidate)?heroWalkCandidate:null;
+ const heroRun=legTrack(heroRunCandidate)?heroRunCandidate:null;
+ const heroIdle=heroClips.find(c=>/idle|stand/i.test(c.name))||null;
  if(heroWalk){playerWalkAction=playerMixer.clipAction(heroWalk);playerWalkAction.play();playerWalkAction.setEffectiveWeight(0);playerWalkAction.setEffectiveTimeScale(1.0);}
  if(heroRun){playerRunAction=playerMixer.clipAction(heroRun);playerRunAction.play();playerRunAction.setEffectiveWeight(0);playerRunAction.setEffectiveTimeScale(1.0);}
  if(heroIdle){playerIdleAction=playerMixer.clipAction(heroIdle);playerIdleAction.play();playerIdleAction.setEffectiveWeight(1);playerIdleAction.setEffectiveTimeScale(1);}
  playerCurrentAction=playerIdleAction||playerWalkAction||playerRunAction;
  Object.values(heroRig).forEach(list=>list.length=0);
+ heroModel.updateMatrixWorld(true);
+ const heroCenter=heroModel.getWorldPosition(new THREE.Vector3()).x;
  heroModel.traverse(n=>{
   if(!n.isBone)return;
   const name=(n.name||'').toLowerCase().replace(/[^a-z0-9]/g,'');
-  const item={bone:n,base:n.rotation.clone()};
+  const worldX=n.getWorldPosition(new THREE.Vector3()).x;
+  const item={bone:n,base:n.rotation.clone(),side:worldX>=heroCenter?1:-1};
   if(/hips|pelvis/.test(name))heroRig.hips.push(item);
   else if(/spine|chest/.test(name))heroRig.spine.push(item);
   else if(/neck|head/.test(name))heroRig.head.push(item);
-  else if(/upperarm|armupper|shoulder/.test(name))heroRig.arms.push(item);
-  else if(/forearm|lowerarm|elbow/.test(name))heroRig.forearms.push(item);
+  else if(/forearm|lowerarm|elbow|leftforearm|rightforearm/.test(name))heroRig.forearms.push(item);
+  else if(/upperarm|armupper|shoulder|leftarm$|rightarm$|arml$|armr$/.test(name))heroRig.arms.push(item);
   else if(/upleg|thigh|upperleg/.test(name))heroRig.thighs.push(item);
-  else if(/leglower|lowerleg|calf|shin/.test(name))heroRig.shins.push(item);
-  else if(/foot|ankle/.test(name))heroRig.feet.push(item);
+  else if(/leglower|lowerleg|calf|shin|leftleg$|rightleg$|legleft$|legright$/.test(name))heroRig.shins.push(item);
+  else if(/foot|ankle|toe/.test(name))heroRig.feet.push(item);
  });
- heroProceduralWalk=!heroWalk;
+ heroProceduralWalk=!heroWalk||heroRig.thighs.length===0||heroRig.shins.length===0;
+ if(heroProceduralWalk){
+  if(playerWalkAction){playerWalkAction.stop();playerWalkAction=null;}
+  if(playerRunAction){playerRunAction.stop();playerRunAction=null;}
+  playerCurrentAction=playerIdleAction||null;
+ }
  console.info('XGAME hero animation rig:',{clips:heroClips.map(c=>c.name),proceduralFallback:heroProceduralWalk,bones:Object.fromEntries(Object.entries(heroRig).map(([k,v])=>[k,v.length]))});
  console.info('XGAME hero model loaded: human-sized, dark-skinned player (textured, rigged)');
  if(!models.length)return;
@@ -452,8 +463,10 @@ async function loadDetailedCrowd(){
   const root=new THREE.Group();root.add(model);root.position.copy(o.p.position);root.rotation.copy(o.p.rotation);
   scene.remove(o.p);scene.add(root);o.p=root;o.mixer=new THREE.AnimationMixer(model);
   const clips=gltf.animations||[],findClip=names=>clips.find(c=>names.includes(c.name.toLowerCase()))||null;
-  const walk=findClip(['walk','walking','walkcycle'])||clips.find(c=>/walk/i.test(c.name))||clips[0];
-  const idle=findClip(['idle','standing','stand'])||clips.find(c=>/idle|stand/i.test(c.name));
+  const legTrack=c=>!!c&&c.tracks.some(track=>/(upleg|upperleg|thigh|lowerleg|leftleg|rightleg|calf|shin|foot|ankle)/i.test(track.name));
+  const walkCandidate=findClip(['walk','walking','walkcycle'])||clips.find(c=>/walk/i.test(c.name))||null;
+  const walk=legTrack(walkCandidate)?walkCandidate:null;
+  const idle=findClip(['idle','standing','stand'])||clips.find(c=>/idle|stand/i.test(c.name))||null;
   if(walk){o.walkAction=o.mixer.clipAction(walk);o.walkAction.play();o.walkAction.setEffectiveTimeScale(1);o.walkAction.setEffectiveWeight(1)}
   if(idle){o.idleAction=o.mixer.clipAction(idle);o.idleAction.play();if(o.walkAction)o.walkAction.setEffectiveWeight(0)}
   o.currentAction=o.idleAction||o.walkAction||null;o.walk=0;
@@ -513,7 +526,7 @@ if(inCar){const steer=r;const driveDirection=f<0?-1:1;if(Math.abs(steer)>.04)car
   for(const b of heroRig.thighs)b.bone.rotation.x=b.base.x+swing*(sprintingNow?.72:.52);
   for(const b of heroRig.shins)b.bone.rotation.x=b.base.x+Math.max(0,-swing)*(sprintingNow?.9:.62);
   for(const b of heroRig.feet)b.bone.rotation.x=b.base.x-Math.max(0,swing)*.22;
-  for(let i=0;i<heroRig.arms.length;i++){const b=heroRig.arms[i],side=i%2===0?1:-1;b.bone.rotation.x=b.base.x+opposite*side*(sprintingNow?.48:.34);b.bone.rotation.z=b.base.z+side*.08;}
+  for(const b of heroRig.arms){const side=b.side;b.bone.rotation.x=b.base.x+opposite*side*(sprintingNow?.48:.34);b.bone.rotation.z=b.base.z+side*.08;}
   for(const b of heroRig.forearms)b.bone.rotation.x=b.base.x-.12;
   for(const b of heroRig.hips)b.bone.rotation.x=b.base.x+(sprintingNow?-.09:-.045)*gaitBlend;
   for(const b of heroRig.spine)b.bone.rotation.x=b.base.x+(sprintingNow?-.10:-.035)*gaitBlend;
