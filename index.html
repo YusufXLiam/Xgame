@@ -379,7 +379,7 @@ function makeNPC(i){
 for(let i=0;i<24;i++)crowd.push(makeNPC(i));
 // Adult-proportioned, rigged and textured pedestrian models from vinish.dev (CC BY 4.0).
 const npcModelUrls=[
- 'https://tevy.dev/models/casual-walker/v1/lod0.glb',
+ 'https://models.vinish.dev/people/casual-man.glb',
  'https://models.vinish.dev/people/casual-woman.glb',
  'https://models.vinish.dev/people/business-man.glb',
  'https://models.vinish.dev/people/business-woman.glb',
@@ -453,7 +453,7 @@ async function loadDetailedCrowd(){
   playerCurrentAction=playerIdleAction||null;
  }
  console.info('XGAME hero animation rig:',{clips:heroClips.map(c=>c.name),proceduralFallback:heroProceduralWalk,bones:Object.fromEntries(Object.entries(heroRig).map(([k,v])=>[k,v.length]))});
- console.info('XGAME hero model loaded: human-sized, dark-skinned player (textured, rigged)');
+ console.info('XGAME hero model loaded: Vinish Casual Man, 17-bone rig, Idle/Walk/Run; skin tint applied');
  if(!models.length)return;
  crowd.forEach((o,i)=>{
   const gltf=models[i%models.length],model=cloneSkeleton(gltf.scene);
