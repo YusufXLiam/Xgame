@@ -467,6 +467,21 @@ async function loadDetailedCrowd(){
   const walkCandidate=findClip(['walk','walking','walkcycle'])||clips.find(c=>/walk/i.test(c.name))||null;
   const walk=legTrack(walkCandidate)?walkCandidate:null;
   const idle=findClip(['idle','standing','stand'])||clips.find(c=>/idle|stand/i.test(c.name))||null;
+  o.rig={arms:[],forearms:[],thighs:[],shins:[],feet:[],hips:[],spine:[]};
+  model.updateMatrixWorld(true);const centerX=model.getWorldPosition(new THREE.Vector3()).x;
+  model.traverse(n=>{
+   if(!n.isBone)return;
+   const name=(n.name||'').toLowerCase().replace(/[^a-z0-9]/g,''),worldX=n.getWorldPosition(new THREE.Vector3()).x;
+   const b={bone:n,base:n.rotation.clone(),side:worldX>=centerX?1:-1};
+   if(/hips|pelvis/.test(name))o.rig.hips.push(b);
+   else if(/spine|chest/.test(name))o.rig.spine.push(b);
+   else if(/forearm|lowerarm|elbow/.test(name))o.rig.forearms.push(b);
+   else if(/upperarm|armupper|shoulder|leftarm$|rightarm$|arml$|armr$/.test(name))o.rig.arms.push(b);
+   else if(/upleg|thigh|upperleg/.test(name))o.rig.thighs.push(b);
+   else if(/leglower|lowerleg|calf|shin|leftleg$|rightleg$|legleft$|legright$/.test(name))o.rig.shins.push(b);
+   else if(/foot|ankle|toe/.test(name))o.rig.feet.push(b);
+  });
+  o.proceduralWalk=!walk||o.rig.thighs.length===0||o.rig.shins.length===0;
   if(walk){o.walkAction=o.mixer.clipAction(walk);o.walkAction.play();o.walkAction.setEffectiveTimeScale(1);o.walkAction.setEffectiveWeight(1)}
   if(idle){o.idleAction=o.mixer.clipAction(idle);o.idleAction.play();if(o.walkAction)o.walkAction.setEffectiveWeight(0)}
   o.currentAction=o.idleAction||o.walkAction||null;o.walk=0;
@@ -571,9 +586,21 @@ traffic.forEach((v,i)=>{v.g.position.x+=Math.sin(t*.2+i)*v.v;v.g.position.z+=Mat
   const next=moving?(o.walkAction||o.idleAction):(o.idleAction||o.walkAction);
   if(next&&next!==o.currentAction){next.reset().fadeIn(.18);if(o.currentAction)o.currentAction.fadeOut(.18);o.currentAction=next}
   if(o.walkAction)o.walkAction.setEffectiveTimeScale(THREE.MathUtils.clamp(o.pace,0.78,1.35));
-  o.mixer.update(dt);return;
+  o.mixer.update(dt);
+  if(!o.proceduralWalk)return;
  }
  const phase=t*(5.8+o.pace*1.5)+o.phase,step=Math.sin(phase)*.48*blend;
+ if(o.rig&&o.proceduralWalk){
+  const swing=Math.sin(phase)*blend,back=Math.sin(phase+Math.PI)*blend;
+  for(const b of o.rig.thighs)b.bone.rotation.x=b.base.x+swing*.48;
+  for(const b of o.rig.shins)b.bone.rotation.x=b.base.x+Math.max(0,-swing)*.62;
+  for(const b of o.rig.feet)b.bone.rotation.x=b.base.x-Math.max(0,swing)*.16;
+  for(const b of o.rig.arms)b.bone.rotation.x=b.base.x+back*b.side*.34;
+  for(const b of o.rig.forearms)b.bone.rotation.x=b.base.x-.1*blend;
+  for(const b of o.rig.hips)b.bone.rotation.x=b.base.x-.035*blend;
+  for(const b of o.rig.spine)b.bone.rotation.x=b.base.x-.025*blend;
+  return;
+ }
  // Alternating legs and counter-swinging arms, with a soft footfall bounce.
  o.legs[0].rotation.x=step;o.legs[1].rotation.x=-step;
  o.arms[0].rotation.x=-step*.72-.06*blend;
